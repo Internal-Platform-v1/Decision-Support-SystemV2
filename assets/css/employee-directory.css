@@ -195,39 +195,64 @@ section.directory-main:-webkit-full-screen {
 }
 
 /* ---------- Full Page state (fills area between header and footer) ---------- */
-body.directory-expanded { overflow: hidden; }
+body.directory-expanded {
+  overflow: hidden;
+}
 
-/* Hide the hero + stats so the panel takes over the whole main region */
+/* App shell: exact viewport height, flex column */
+body.directory-expanded .app-shell {
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+}
+
+/* Header + footer: never shrink (this is what was pushing the footer off) */
+body.directory-expanded #header-placeholder,
+body.directory-expanded #footer-placeholder {
+  flex: 0 0 auto !important;
+}
+
+/* Hide hero + stats so the panel takes over the whole main region */
 body.directory-expanded .case-hero,
 body.directory-expanded .stats-row {
   display: none !important;
 }
 
-/* Make main a flex column so the panel can grow to fill it */
+/* Main becomes a flex column, sized to fill leftover space */
 body.directory-expanded .case-page {
-  display: flex;
-  flex-direction: column;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
 }
 
-/* Panel fills main.case-page — which itself sits between
-   #header-placeholder and #footer-placeholder via .app-shell's
-   flex column layout. Edge to edge, no border/radius/shadow. */
+/* Panel fills main — basis 0 so it never inherits content height */
 body.directory-expanded .directory-main {
-  flex: 1 1 auto !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
   width: 100% !important;
   max-width: none !important;
-  height: auto !important;
-  min-height: 0 !important;
-  margin: 0  !important;
+  margin: 0 !important;
   padding: 0 !important;
-  border: 0  !important;
+  border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   position: relative !important;
-  left: auto !important;
-  right: auto !important;
   top: auto !important;
+  right: auto !important;
   bottom: auto !important;
+  left: auto !important;
+  overflow: hidden !important;
+}
+
+/* Inner scroll area: take remaining space, scroll inside */
+body.directory-expanded .directory-scroll {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
 }
 
 /* ---------- Heading / toolbar ---------- */
