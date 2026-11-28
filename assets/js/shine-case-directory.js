@@ -502,57 +502,115 @@
       }
     });
 
-    // ===== Full Screen Toggle =====
-// ===== Full Screen Toggle =====
-const fullscreenBtn = document.getElementById("fullscreenBtn");
-const directoryCard = document.querySelector(".directory-main");
-const caseModal = document.getElementById("caseDetailModal");
+// ===== Two-mode expansion: Full Page (CSS) + Full Screen (native) =====
+(function setupShineCaseDirectoryExpansion() {
+    const fsBtn     = document.getElementById("fullscreenBtn");
+    const expBtn    = document.getElementById("expandPageBtn");
+    const target    = document.querySelector(".directory-main");
+    const caseModal = document.getElementById("caseDetailModal");
+    if (!target) return;
 
+    const fsIcon  = fsBtn  ? fsBtn.querySelector("i")  : null;
+    const expIcon = expBtn ? expBtn.querySelector("i") : null;
 
-if (fullscreenBtn && directoryCard && caseModal) {
+    let movedModal = null;
 
-    const icon = fullscreenBtn.querySelector("i");
-    const originalParent = caseModal.parentNode;
+    function setFullscreenIcon(on) {
+        if (!fsBtn || !fsIcon) return;
+        fsIcon.className = on ? "fa-solid fa-compress" : "fa-solid fa-expand";
+        fsBtn.title = on ? "Exit Full Screen" : "Enter Full Screen";
+        fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
+        fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
 
-    fullscreenBtn.addEventListener("click", async () => {
-        try {
-            if (!document.fullscreenElement) {
+    function setExpandIcon(on) {
+        if (!expBtn || !expIcon) return;
+        expIcon.className = on ? "fa-solid fa-minimize" : "fa-solid fa-maximize";
+        expBtn.title = on ? "Exit Full Page" : "Expand to Full Page";
+        expBtn.setAttribute("aria-label", on ? "Exit full page view" : "Expand directory to full page");
+        expBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
 
-                // Move modal into fullscreen container
-                directoryCard.appendChild(caseModal);
+    function setExpandMode(on) {
+        document.body.classList.toggle("directory-expanded", on);
+        setExpandIcon(on);
 
-                await directoryCard.requestFullscreen();
+        if (on && document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
 
-            } else {
+        const tableWrap = document.getElementById("tableWrap");
+        if (tableWrap) tableWrap.scrollTop = 0;
+    }
 
-                await document.exitFullscreen();
+    /* ----- Full Page button ----- */
+    if (expBtn) {
+        expBtn.addEventListener("click", () => {
+            setExpandMode(!document.body.classList.contains("directory-expanded"));
+        });
+    }
 
+    /* ----- Native Full Screen button ----- */
+    if (fsBtn && caseModal) {
+        const originalParent = caseModal.parentNode;
+
+        fsBtn.addEventListener("click", async () => {
+            try {
+                if (!document.fullscreenElement) {
+                    // Leave Full Page first if active
+                    if (document.body.classList.contains("directory-expanded")) {
+                        setExpandMode(false);
+                    }
+
+                    // Relocate modal inside the fullscreen element
+                    if (!target.contains(caseModal)) {
+                        movedModal = { el: caseModal, parent: caseModal.parentNode };
+                        target.appendChild(caseModal);
+                    }
+
+                    await target.requestFullscreen();
+                } else {
+                    await document.exitFullscreen();
+                }
+            } catch (err) {
+                console.warn("[fullscreen] native API unavailable — using Full Page instead", err);
+                setExpandMode(true);
             }
-        } catch (err) {
-            console.error("Fullscreen error:", err);
+        });
+
+        document.addEventListener("fullscreenchange", () => {
+            const on = !!document.fullscreenElement;
+            setFullscreenIcon(on);
+
+            if (!on) {
+                if (movedModal && movedModal.parent) {
+                    try { movedModal.parent.appendChild(movedModal.el); } catch (e) {}
+                    movedModal = null;
+                } else if (originalParent) {
+                    try { originalParent.appendChild(caseModal); } catch (e) {}
+                }
+                // Restore user's preferred detail view (matches legacy behavior)
+                setCaseDetailView(currentCaseDetailView);
+            }
+
+            const tableWrap = document.getElementById("tableWrap");
+            if (tableWrap) tableWrap.scrollTop = 0;
+        });
+    }
+
+    /* ----- ESC leaves Full Page (native fullscreen handles its own Esc) ----- */
+    document.addEventListener("keydown", (e) => {
+        if (
+            e.key === "Escape" &&
+            !document.fullscreenElement &&
+            document.body.classList.contains("directory-expanded")
+        ) {
+            setExpandMode(false);
         }
     });
 
-    document.addEventListener("fullscreenchange", () => {
-
-        if (document.fullscreenElement) {
-
-            icon.className = "fa-solid fa-compress";
-            fullscreenBtn.title = "Exit Full Screen";
-
-        } else {
-
-            icon.className = "fa-solid fa-expand";
-            fullscreenBtn.title = "View Full Screen";
-
-            // Restore modal
-            originalParent.appendChild(caseModal);
-
-            // Restore user's preferred view
-            setCaseDetailView(currentCaseDetailView);
-        }
-
-    });
-
-}
+    /* ----- Initial state sync ----- */
+    setFullscreenIcon(!!document.fullscreenElement);
+    setExpandIcon(document.body.classList.contains("directory-expanded"));
+})();
   
