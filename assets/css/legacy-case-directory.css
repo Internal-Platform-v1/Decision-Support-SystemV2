@@ -550,3 +550,86 @@ body{
             grid-column:auto;
         }
     }
+
+
+/* ---------- Heading actions (two icon buttons) ---------- */
+.directory-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+/* ---------- Native Fullscreen (matches employee directory) ---------- */
+section.directory-main:fullscreen,
+section.directory-main:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  background: #ffffff;
+}
+
+/* ---------- Full Page state (fills area between header and footer) ---------- */
+body.directory-expanded {
+  overflow: hidden;
+}
+
+body.directory-expanded .app-shell {
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+}
+
+body.directory-expanded #header-placeholder,
+body.directory-expanded #footer-placeholder {
+  flex: 0 0 auto !important;
+}
+
+body.directory-expanded .case-hero,
+body.directory-expanded .stats-row {
+  display: none !important;
+}
+
+body.directory-expanded .case-page {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body.directory-expanded .directory-main {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  overflow: hidden !important;
+}
+
+body.directory-expanded .table-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+}
