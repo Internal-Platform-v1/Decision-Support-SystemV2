@@ -550,3 +550,12 @@ body{
             grid-column:auto;
         }
     }
+
+/* Belt-and-suspenders icon color */
+.directory-heading-actions .icon-action,
+.modal-actions .icon-action {
+  color: #4d148c !important;
+}
+.modal-actions .close-action {
+  color: #777a99 !important;
+}
