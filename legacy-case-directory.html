@@ -38,15 +38,17 @@
 
     <section class="directory-main" id="directoryWorkspace">
       <div class="directory-heading"><div><div class="section-kicker"><i class="fa-solid fa-table-list"></i> Routing table</div><h2>Legacy Case Directory</h2><p>Search the routing directory below to identify the correct queue, concern, handling, email, and case assignment path.</p></div>
-<div class="directory-heading-actions">
-  <button id="expandPageBtn" class="icon-action" type="button"
-          title="Expand to Full Page" aria-label="Expand directory to full page" aria-pressed="false">
-    <i class="fa-solid fa-maximize"></i>
-  </button>
-  <button id="fullscreenBtn" class="icon-action" type="button"
-          title="Enter Full Screen" aria-label="Enter full screen" aria-pressed="false">
-    <i class="fa-solid fa-expand"></i>
-  </button>
+          
+ <div class="directory-heading-actions">
+    <button id="expandPageBtn" class="icon-action" type="button"
+            title="Expand to Full Page" aria-label="Expand directory to full page" aria-pressed="false">
+      <i class="fa-solid fa-maximize"></i>
+    </button>
+    <button id="fullscreenBtn" class="icon-action" type="button"
+            title="Enter Full Screen" aria-label="Enter full screen" aria-pressed="false">
+      <i class="fa-solid fa-expand"></i>
+    </button>
+  </div>
 </div>
       <div class="directory-toolbar"><div class="directory-search"><i class="fa-solid fa-magnifying-glass"></i><input id="directorySearch" type="search" placeholder="Search queue, concern, action, email, or assignment…" autocomplete="off"><button id="clearSearchBtn" type="button" onclick="clearDirectorySearch()" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button></div><div class="toolbar-meta"><span><strong id="totalRowsValue">—</strong> rows</span><span><strong id="uniqueQueuesValue">—</strong> queues</span><span><strong id="visibleResultsValue">—</strong> shown</span></div></div>
       <div class="table-wrap" id="tableWrap"><table><thead><tr><th>QUEUE / REQUEST</th><th>CONCERN</th><th>ACTION</th><th>EMAIL ADDRESS</th><th>CASE ASSIGNMENT / EMAIL</th></tr></thead><tbody id="rows"></tbody></table><div class="empty-state" id="emptyState"><i class="fa-solid fa-folder-open"></i><strong>No directory results</strong><span>Try another search term.</span></div></div>
