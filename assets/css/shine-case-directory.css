@@ -592,8 +592,10 @@ body.directory-expanded {
   overflow: hidden;
 }
 
-/* ✅ keep the shell at its original height so the footer never moves */
+/* KEEPS THE FOOTER FROM MOVING */
 body.directory-expanded .app-shell {
+  height: calc(100vh - 20px) !important;
+  max-height: calc(100vh - 20px) !important;
   overflow: hidden !important;
 }
 
