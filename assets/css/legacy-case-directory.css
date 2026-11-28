@@ -221,18 +221,28 @@
         font-size:10px;
     }
     
-    .icon-action,.close-action{
-        width:31px;
-        height:31px;
-        border:1px solid #e3def2;
-        border-radius:6px;
-        background:#ffffff;
-        cursor:pointer;
-    }
-    
-    .close-action{
-        color:#777a99;
-    }
+.icon-action,
+.close-action {
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #e3def2;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #4d148c;          /* ← purple icons (was missing → defaulted to black) */
+    cursor: pointer;
+    font-size: 13px;         /* keeps the glyph the same visual size */
+}
+
+.close-action {
+    color: #777a99;          /* grey X — overrides the purple above */
+}
+
+.icon-action:hover {
+    background: #f5f2fd;
+    border-color: #c9bcec;
+}
     
     .directory-toolbar{
         display:flex;
