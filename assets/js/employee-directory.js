@@ -261,7 +261,7 @@
     container.querySelectorAll(".filter-item").forEach(item => {
       item.addEventListener("click", () => {
         activeQueue = item.dataset.queue ? item.dataset.queue : null;
-        syncSearchBoxWithFilters(); // <-- ADD THIS
+        syncSearchBoxWithFilters();
         renderQueueFilters();
         renderGrid();
         document.getElementById("queueFilters").classList.remove("is-open");
@@ -269,6 +269,7 @@
         if (scroll) scroll.scrollTop = 0;
       });
     });
+  } // <--- THIS WAS MISSING
 
   /* ---- Team Leader filter dropdown ---- */
   function renderTeamLeaderFilters() {
@@ -308,7 +309,7 @@
     container.querySelectorAll(".filter-item").forEach(item => {
       item.addEventListener("click", () => {
         activeTeamLeader = item.dataset.tl ? item.dataset.tl : null;
-        syncSearchBoxWithFilters(); // <-- ADD THIS
+        syncSearchBoxWithFilters();
         renderTeamLeaderFilters();
         renderGrid();
         document.getElementById("tlFilters").classList.remove("is-open");
@@ -329,7 +330,7 @@
     if (activeTeamLeader) parts.push(activeTeamLeader);
 
     if (parts.length > 0) {
-      searchInput.value = parts.join(" | "); // Shows "Shine | John Doe" if both are active
+      searchInput.value = parts.join(" | "); 
       if (clearBtn) clearBtn.style.display = "block";
     } else {
       searchInput.value = "";
@@ -476,25 +477,24 @@
   }
 
   /* ---- Card click → profile modal ---- */
-function openEmployeeProfile(employee) {
-  const open = () => {
-    if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
+  function openEmployeeProfile(employee) {
+    const open = () => {
+      if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
 
-    window.BDProfileModal.view(employee);
+      window.BDProfileModal.view(employee);
 
-    // Only relocate in native fullscreen (Full Page mode doesn't need it)
-    setTimeout(() => {
-      const fullEl = document.fullscreenElement;
-      if (!fullEl) return;
-      const modal = findProfileModal();
-      if (modal && !fullEl.contains(modal)) fullEl.appendChild(modal);
-    }, 50);
+      setTimeout(() => {
+        const fullEl = document.fullscreenElement;
+        if (!fullEl) return;
+        const modal = findProfileModal();
+        if (modal && !fullEl.contains(modal)) fullEl.appendChild(modal);
+      }, 50);
 
-    return true;
-  };
+      return true;
+    };
 
-  if (!open()) setTimeout(open, 500);
-}
+    if (!open()) setTimeout(open, 500);
+  }
 
   function handleCardClick(e) {
     const card = e.target.closest(".employee-card");
@@ -541,16 +541,16 @@ function openEmployeeProfile(employee) {
 
   window.clearDirectorySearch = function () {
     searchQuery = "";
-    activeQueue = null;       // <-- Reset dropdown state
-    activeTeamLeader = null;  // <-- Reset dropdown state
+    activeQueue = null;       
+    activeTeamLeader = null;  
 
     const input = document.getElementById("directorySearch");
     if (input) input.value = "";
     const clearBtn = document.getElementById("clearSearchBtn");
     if (clearBtn) clearBtn.style.display = "none";
 
-    renderQueueFilters();      // <-- Reset queue dropdown UI
-    renderTeamLeaderFilters(); // <-- Reset TL dropdown UI
+    renderQueueFilters();      
+    renderTeamLeaderFilters(); 
     renderGrid();
 
     const scrollEl = document.getElementById("directoryScroll");
@@ -592,7 +592,6 @@ function openEmployeeProfile(employee) {
       document.body.classList.toggle("directory-expanded", on);
       setExpandIcon(on);
 
-      // The two modes are mutually exclusive
       if (on && document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -647,7 +646,6 @@ function openEmployeeProfile(employee) {
       if (scroll) scroll.scrollTop = 0;
     });
 
-    // ESC exits Full Page (native fullscreen handles its own Esc)
     document.addEventListener("keydown", (e) => {
       if (
         e.key === "Escape" &&
@@ -658,22 +656,8 @@ function openEmployeeProfile(employee) {
       }
     });
 
-    // Initial state sync
     setFullscreenIcon(!!document.fullscreenElement);
     setExpandIcon(document.body.classList.contains("directory-expanded"));
-  }
-
-     /* ---- Toggle Clear Button Visibility ---- */
-  function updateClearButtonVisibility() {
-    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-    if (!clearFiltersBtn) return;
-
-    const hasActiveFilters = 
-      (searchQuery && searchQuery.trim() !== "") || 
-      (activeQueue !== null) || 
-      (activeTeamLeader !== null);
-
-    clearFiltersBtn.style.display = hasActiveFilters ? "inline-flex" : "none";
   }
 
   /* ---- Init ---- */
@@ -683,31 +667,6 @@ function openEmployeeProfile(employee) {
 
     setupFullscreen();
     setupDropdowns();
-
-      // --- NEW: Setup Clear Filters Button ---
-    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-    if (clearFiltersBtn) {
-      clearFiltersBtn.addEventListener("click", () => {
-        searchQuery = "";
-        activeQueue = null;
-        activeTeamLeader = null;
-
-        const searchInput = document.getElementById("directorySearch");
-        if (searchInput) searchInput.value = "";
-        
-        const clearSearchBtn = document.getElementById("clearSearchBtn");
-        if (clearSearchBtn) clearSearchBtn.style.display = "none";
-
-        renderQueueFilters();
-        renderTeamLeaderFilters();
-        renderGrid();
-        updateClearButtonVisibility();
-
-        const scroll = document.getElementById("directoryScroll");
-        if (scroll) scroll.scrollTop = 0;
-      });
-    }
-    // ---------------------------------------
 
     const grid = document.getElementById("employeeGrid");
     if (grid && !grid._directoryClickBound) {
