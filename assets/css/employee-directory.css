@@ -194,23 +194,32 @@ section.directory-main:-webkit-full-screen {
   background: #ffffff;
 }
 
-/* Fallback (when Fullscreen API is blocked) */
+/* ---------- Full Page state (CSS-only, edge-to-edge) ---------- */
 body.directory-expanded { overflow: hidden; }
 body.directory-expanded .directory-main {
   position: fixed !important;
-  top: 12px    !important;
-  right: 12px  !important;
-  bottom: 12px !important;
-  left: 12px   !important;
-  width: auto !important;
-  max-width: none !important;
-  height: auto !important;
+  inset: 0 !important;
+  width: auto   !important;
+  height: auto  !important;
   min-height: 0 !important;
+  max-width: none !important;
   max-height: none !important;
-  margin: 0 !important;
+  margin: 0  !important;
   padding: 0 !important;
+  border: 0  !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   z-index: 9999 !important;
-  box-shadow: 0 25px 70px rgba(16, 19, 79, 0.4) !important;
+}
+
+/* Keep the profile modal above the expanded panel */
+body.directory-expanded #profileModal,
+body.directory-expanded #employeeProfileModal,
+body.directory-expanded #employeeModal,
+body.directory-expanded .bd-profile-modal,
+body.directory-expanded .profile-modal,
+body.directory-expanded [data-profile-modal] {
+  z-index: 10050 !important;
 }
 
 /* ---------- Heading / toolbar ---------- */
@@ -229,6 +238,13 @@ body.directory-expanded .directory-main {
 }
 
 .directory-heading p { margin: 0; color: #777a99; font-size: 10px; }
+
+.directory-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
 
 .icon-action,
 .close-action {
@@ -440,7 +456,6 @@ body.directory-expanded .directory-main {
   box-shadow: 0 0 0 3px rgba(107, 37, 223, 0.12);
 }
 
-/* colored bottom accent line (like quick-card:after) */
 .employee-card::after {
   content: "";
   position: absolute;
