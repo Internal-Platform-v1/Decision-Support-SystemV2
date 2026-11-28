@@ -261,15 +261,14 @@
     container.querySelectorAll(".filter-item").forEach(item => {
       item.addEventListener("click", () => {
         activeQueue = item.dataset.queue ? item.dataset.queue : null;
+        syncSearchBoxWithFilters(); // <-- ADD THIS
         renderQueueFilters();
         renderGrid();
-        updateClearButtonVisibility(); 
         document.getElementById("queueFilters").classList.remove("is-open");
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
       });
     });
-  }
 
   /* ---- Team Leader filter dropdown ---- */
   function renderTeamLeaderFilters() {
@@ -309,9 +308,9 @@
     container.querySelectorAll(".filter-item").forEach(item => {
       item.addEventListener("click", () => {
         activeTeamLeader = item.dataset.tl ? item.dataset.tl : null;
+        syncSearchBoxWithFilters(); // <-- ADD THIS
         renderTeamLeaderFilters();
         renderGrid();
-         updateClearButtonVisibility();
         document.getElementById("tlFilters").classList.remove("is-open");
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
@@ -319,6 +318,25 @@
     });
   }
 
+  /* ---- Sync Search Box with Dropdown Filters ---- */
+  function syncSearchBoxWithFilters() {
+    const searchInput = document.getElementById("directorySearch");
+    const clearBtn = document.getElementById("clearSearchBtn");
+    if (!searchInput) return;
+
+    let parts = [];
+    if (activeQueue) parts.push(activeQueue);
+    if (activeTeamLeader) parts.push(activeTeamLeader);
+
+    if (parts.length > 0) {
+      searchInput.value = parts.join(" | "); // Shows "Shine | John Doe" if both are active
+      if (clearBtn) clearBtn.style.display = "block";
+    } else {
+      searchInput.value = "";
+      if (clearBtn) clearBtn.style.display = "none";
+    }
+  }
+     
   /* ---- Setup Dropdowns ---- */
   function setupDropdowns() {
     const dropdowns = [
@@ -523,11 +541,18 @@ function openEmployeeProfile(employee) {
 
   window.clearDirectorySearch = function () {
     searchQuery = "";
+    activeQueue = null;       // <-- Reset dropdown state
+    activeTeamLeader = null;  // <-- Reset dropdown state
+
     const input = document.getElementById("directorySearch");
     if (input) input.value = "";
     const clearBtn = document.getElementById("clearSearchBtn");
     if (clearBtn) clearBtn.style.display = "none";
+
+    renderQueueFilters();      // <-- Reset queue dropdown UI
+    renderTeamLeaderFilters(); // <-- Reset TL dropdown UI
     renderGrid();
+
     const scrollEl = document.getElementById("directoryScroll");
     if (scrollEl) scrollEl.scrollTop = 0;
     if (input) input.focus();
@@ -705,9 +730,17 @@ function openEmployeeProfile(employee) {
 
       function runSearch() {
         searchQuery = search ? search.value : "";
+        
+        // If user types, override the dropdown filters
+        if (activeQueue || activeTeamLeader) {
+          activeQueue = null;
+          activeTeamLeader = null;
+          renderQueueFilters();
+          renderTeamLeaderFilters();
+        }
+
         if (clearBtn) clearBtn.style.display = searchQuery ? "block" : "none";
         renderGrid();
-         updateClearButtonVisibility(); 
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
       }
