@@ -58,6 +58,15 @@
     return role.charAt(0).toUpperCase() + role.slice(1);
   }
 
+  function findProfileModal() {
+    return document.getElementById("profileModal")
+        || document.getElementById("employeeProfileModal")
+        || document.getElementById("employeeModal")
+        || document.querySelector(".bd-profile-modal")
+        || document.querySelector(".profile-modal")
+        || document.querySelector("[data-profile-modal]");
+  }
+
   /* ---- Queue helpers ---- */
   function isRealQueue(v) {
     const s = String(v || "").trim();
@@ -447,28 +456,28 @@
   }
 
   /* ---- Card click → profile modal ---- */
-function openEmployeeProfile(employee) {
-  const open = () => {
-    if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
+  function openEmployeeProfile(employee) {
+    const open = () => {
+      if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
 
-    window.BDProfileModal.view(employee);
+      window.BDProfileModal.view(employee);
 
-    // If we're in fullscreen, keep the modal inside the fullscreen container
-    if (document.fullscreenElement) {
+      // Keep the modal visible in native fullscreen OR in-page expansion
       setTimeout(() => {
-        const fullEl = document.fullscreenElement;
-        if (!fullEl) return;
-        const modal = document.getElementById("profileModal")
-                  || document.getElementById("employeeProfileModal")
-                  || document.querySelector(".bd-profile-modal, .profile-modal");
-        if (modal && !fullEl.contains(modal)) fullEl.appendChild(modal);
+        const container = document.fullscreenElement
+          || (document.body.classList.contains("directory-expanded")
+                ? document.getElementById("directoryWorkspace")
+                : null);
+        if (!container) return;
+        const modal = findProfileModal();
+        if (modal && !container.contains(modal)) container.appendChild(modal);
       }, 50);
-    }
-    return true;
-  };
 
-  if (!open()) setTimeout(open, 500);
-}
+      return true;
+    };
+
+    if (!open()) setTimeout(open, 500);
+  }
 
   function handleCardClick(e) {
     const card = e.target.closest(".employee-card");
@@ -526,80 +535,109 @@ function openEmployeeProfile(employee) {
   };
 
   /* ------------------------------------------------------------
-     Expanded (page-level "fullscreen") toggle
+     Two-mode expansion: Full Page (CSS) + Full Screen (native)
      ------------------------------------------------------------ */
-/* ---- Fullscreen (native API — matches legacy case directory) ---- */
-function setupFullscreen() {
-  const btn    = document.getElementById("fullscreenBtn");
-  const target = document.getElementById("directoryWorkspace");
-  if (!btn || !target) return;
+  function setupFullscreen() {
+    const fsBtn  = document.getElementById("fullscreenBtn");
+    const expBtn = document.getElementById("expandPageBtn");
+    const target = document.getElementById("directoryWorkspace");
+    if (!target) return;
 
-  const icon = btn.querySelector("i");
-  let movedModal = null; // { el, parent } when we relocate the profile modal
+    const fsIcon  = fsBtn  ? fsBtn.querySelector("i")  : null;
+    const expIcon = expBtn ? expBtn.querySelector("i") : null;
 
-  function setIcon(expanded) {
-    if (icon) icon.className = expanded ? "fa-solid fa-compress" : "fa-solid fa-expand";
-    btn.title = expanded ? "Exit Full Screen" : "View Full Screen";
-    btn.setAttribute("aria-label", expanded ? "Exit full screen" : "Toggle full screen");
-  }
+    let movedModal = null;
 
-  function findProfileModal() {
-    return document.getElementById("profileModal")
-        || document.getElementById("employeeProfileModal")
-        || document.getElementById("employeeModal")
-        || document.querySelector(".bd-profile-modal")
-        || document.querySelector(".profile-modal")
-        || document.querySelector("[data-profile-modal]");
-  }
+    function setFullscreenIcon(on) {
+      if (!fsBtn || !fsIcon) return;
+      fsIcon.className = on ? "fa-solid fa-compress" : "fa-solid fa-expand";
+      fsBtn.title = on ? "Exit Full Screen" : "Enter Full Screen";
+      fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
+      fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
 
-  btn.addEventListener("click", async () => {
-    try {
-      if (!document.fullscreenElement) {
-        // Move profile modal inside the fullscreen element so it stays visible
-        const modal = findProfileModal();
-        if (modal && !target.contains(modal)) {
-          movedModal = { el: modal, parent: modal.parentNode };
-          target.appendChild(modal);
-        }
-        await target.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
+    function setExpandIcon(on) {
+      if (!expBtn || !expIcon) return;
+      expIcon.className = on ? "fa-solid fa-minimize" : "fa-solid fa-maximize";
+      expBtn.title = on ? "Exit Full Page" : "Expand to Full Page";
+      expBtn.setAttribute("aria-label", on ? "Exit full page view" : "Expand directory to full page");
+      expBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+
+    function setExpandMode(on) {
+      document.body.classList.toggle("directory-expanded", on);
+      setExpandIcon(on);
+
+      // The two modes are mutually exclusive
+      if (on && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
       }
-    } catch (err) {
-      console.warn("[fullscreen] API unavailable, falling back to class toggle", err);
-      // Fallback: CSS-based expansion
-      const expanded = document.body.classList.toggle("directory-expanded");
-      setIcon(expanded);
+
       const scroll = document.getElementById("directoryScroll");
       if (scroll) scroll.scrollTop = 0;
     }
-  });
 
-  document.addEventListener("fullscreenchange", () => {
-    const expanded = !!document.fullscreenElement;
-    setIcon(expanded);
+    if (expBtn) {
+      expBtn.addEventListener("click", () => {
+        setExpandMode(!document.body.classList.contains("directory-expanded"));
+      });
+    }
 
-    if (!expanded) {
-      // Restore modal to its original parent
-      if (movedModal && movedModal.parent) {
-        try { movedModal.parent.appendChild(movedModal.el); } catch (e) {}
-        movedModal = null;
+    if (fsBtn) {
+      fsBtn.addEventListener("click", async () => {
+        try {
+          if (!document.fullscreenElement) {
+            if (document.body.classList.contains("directory-expanded")) {
+              setExpandMode(false);
+            }
+
+            const modal = findProfileModal();
+            if (modal && !target.contains(modal)) {
+              movedModal = { el: modal, parent: modal.parentNode };
+              target.appendChild(modal);
+            }
+
+            await target.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          console.warn("[fullscreen] native API unavailable — using Full Page instead", err);
+          setExpandMode(true);
+        }
+      });
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      const on = !!document.fullscreenElement;
+      setFullscreenIcon(on);
+
+      if (!on) {
+        if (movedModal && movedModal.parent) {
+          try { movedModal.parent.appendChild(movedModal.el); } catch (e) {}
+          movedModal = null;
+        }
       }
-      document.body.classList.remove("directory-expanded");
-    }
 
-    const scroll = document.getElementById("directoryScroll");
-    if (scroll) scroll.scrollTop = 0;
-  });
+      const scroll = document.getElementById("directoryScroll");
+      if (scroll) scroll.scrollTop = 0;
+    });
 
-  // ESC safety-net (class fallback path)
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && document.body.classList.contains("directory-expanded")) {
-      document.body.classList.remove("directory-expanded");
-      setIcon(false);
-    }
-  });
-}
+    // ESC exits Full Page (native fullscreen handles its own Esc)
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "Escape" &&
+        !document.fullscreenElement &&
+        document.body.classList.contains("directory-expanded")
+      ) {
+        setExpandMode(false);
+      }
+    });
+
+    // Initial state sync
+    setFullscreenIcon(!!document.fullscreenElement);
+    setExpandIcon(document.body.classList.contains("directory-expanded"));
+  }
 
   /* ---- Init ---- */
   async function init() {
