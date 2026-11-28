@@ -594,11 +594,19 @@ body.directory-expanded {
 
 /* KEEPS THE FOOTER FROM MOVING */
 body.directory-expanded .app-shell {
-  height: calc(100vh - 20px) !important;
-  max-height: calc(100vh - 20px) !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  /* Force a 20px gap at the bottom so the footer never touches the edge */
+  padding-bottom: 20px !important; 
+  box-sizing: border-box !important;
   overflow: hidden !important;
 }
 
+/* Ensure the footer stays pinned to the bottom of the padded area */
+body.directory-expanded #footer-placeholder {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}
 body.directory-expanded #header-placeholder,
 body.directory-expanded #footer-placeholder {
   flex: 0 0 auto !important;
