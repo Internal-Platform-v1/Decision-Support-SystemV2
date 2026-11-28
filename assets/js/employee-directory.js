@@ -456,28 +456,25 @@
   }
 
   /* ---- Card click → profile modal ---- */
-  function openEmployeeProfile(employee) {
-    const open = () => {
-      if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
+function openEmployeeProfile(employee) {
+  const open = () => {
+    if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
 
-      window.BDProfileModal.view(employee);
+    window.BDProfileModal.view(employee);
 
-      // Keep the modal visible in native fullscreen OR in-page expansion
-      setTimeout(() => {
-        const container = document.fullscreenElement
-          || (document.body.classList.contains("directory-expanded")
-                ? document.getElementById("directoryWorkspace")
-                : null);
-        if (!container) return;
-        const modal = findProfileModal();
-        if (modal && !container.contains(modal)) container.appendChild(modal);
-      }, 50);
+    // Only relocate in native fullscreen (Full Page mode doesn't need it)
+    setTimeout(() => {
+      const fullEl = document.fullscreenElement;
+      if (!fullEl) return;
+      const modal = findProfileModal();
+      if (modal && !fullEl.contains(modal)) fullEl.appendChild(modal);
+    }, 50);
 
-      return true;
-    };
+    return true;
+  };
 
-    if (!open()) setTimeout(open, 500);
-  }
+  if (!open()) setTimeout(open, 500);
+}
 
   function handleCardClick(e) {
     const card = e.target.closest(".employee-card");
