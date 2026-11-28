@@ -503,7 +503,7 @@
     });
 
 // ===== Two-mode expansion: Full Page (CSS) + Full Screen (native) =====
-(function setupShineCaseDirectoryExpansion() {
+(function setupCaseDirectoryExpansion() {
     const fsBtn     = document.getElementById("fullscreenBtn");
     const expBtn    = document.getElementById("expandPageBtn");
     const target    = document.querySelector(".directory-main");
@@ -543,22 +543,26 @@
         if (tableWrap) tableWrap.scrollTop = 0;
     }
 
+    /* ----- Full Page button ----- */
     if (expBtn) {
         expBtn.addEventListener("click", () => {
             setExpandMode(!document.body.classList.contains("directory-expanded"));
         });
     }
 
+    /* ----- Native Full Screen button ----- */
     if (fsBtn && caseModal) {
         const originalParent = caseModal.parentNode;
 
         fsBtn.addEventListener("click", async () => {
             try {
                 if (!document.fullscreenElement) {
+                    // Leave Full Page first if active
                     if (document.body.classList.contains("directory-expanded")) {
                         setExpandMode(false);
                     }
 
+                    // Relocate modal inside the fullscreen element
                     if (!target.contains(caseModal)) {
                         movedModal = { el: caseModal, parent: caseModal.parentNode };
                         target.appendChild(caseModal);
@@ -585,6 +589,7 @@
                 } else if (originalParent) {
                     try { originalParent.appendChild(caseModal); } catch (e) {}
                 }
+                // Restore user's preferred detail view (matches legacy behavior)
                 setCaseDetailView(currentCaseDetailView);
             }
 
@@ -593,6 +598,7 @@
         });
     }
 
+    /* ----- ESC leaves Full Page (native fullscreen handles its own Esc) ----- */
     document.addEventListener("keydown", (e) => {
         if (
             e.key === "Escape" &&
@@ -603,6 +609,7 @@
         }
     });
 
+    /* ----- Initial state sync ----- */
     setFullscreenIcon(!!document.fullscreenElement);
     setExpandIcon(document.body.classList.contains("directory-expanded"));
 })();
