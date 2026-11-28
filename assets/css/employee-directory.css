@@ -194,32 +194,40 @@ section.directory-main:-webkit-full-screen {
   background: #ffffff;
 }
 
-/* ---------- Full Page state (CSS-only, edge-to-edge) ---------- */
+/* ---------- Full Page state (fills area between header and footer) ---------- */
 body.directory-expanded { overflow: hidden; }
+
+/* Hide the hero + stats so the panel takes over the whole main region */
+body.directory-expanded .case-hero,
+body.directory-expanded .stats-row {
+  display: none !important;
+}
+
+/* Make main a flex column so the panel can grow to fill it */
+body.directory-expanded .case-page {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Panel fills main.case-page — which itself sits between
+   #header-placeholder and #footer-placeholder via .app-shell's
+   flex column layout. Edge to edge, no border/radius/shadow. */
 body.directory-expanded .directory-main {
-  position: fixed !important;
-  inset: 0 !important;
-  width: auto   !important;
-  height: auto  !important;
-  min-height: 0 !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
   max-width: none !important;
-  max-height: none !important;
+  height: auto !important;
+  min-height: 0 !important;
   margin: 0  !important;
   padding: 0 !important;
   border: 0  !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  z-index: 9999 !important;
-}
-
-/* Keep the profile modal above the expanded panel */
-body.directory-expanded #profileModal,
-body.directory-expanded #employeeProfileModal,
-body.directory-expanded #employeeModal,
-body.directory-expanded .bd-profile-modal,
-body.directory-expanded .profile-modal,
-body.directory-expanded [data-profile-modal] {
-  z-index: 10050 !important;
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
 }
 
 /* ---------- Heading / toolbar ---------- */
