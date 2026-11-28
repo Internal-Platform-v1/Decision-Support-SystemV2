@@ -263,6 +263,7 @@
         activeQueue = item.dataset.queue ? item.dataset.queue : null;
         renderQueueFilters();
         renderGrid();
+        updateClearButtonVisibility(); 
         document.getElementById("queueFilters").classList.remove("is-open");
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
@@ -310,6 +311,7 @@
         activeTeamLeader = item.dataset.tl ? item.dataset.tl : null;
         renderTeamLeaderFilters();
         renderGrid();
+         updateClearButtonVisibility();
         document.getElementById("tlFilters").classList.remove("is-open");
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
@@ -636,6 +638,19 @@ function openEmployeeProfile(employee) {
     setExpandIcon(document.body.classList.contains("directory-expanded"));
   }
 
+     /* ---- Toggle Clear Button Visibility ---- */
+  function updateClearButtonVisibility() {
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    if (!clearFiltersBtn) return;
+
+    const hasActiveFilters = 
+      (searchQuery && searchQuery.trim() !== "") || 
+      (activeQueue !== null) || 
+      (activeTeamLeader !== null);
+
+    clearFiltersBtn.style.display = hasActiveFilters ? "inline-flex" : "none";
+  }
+
   /* ---- Init ---- */
   async function init() {
     if (initialized) return;
@@ -643,6 +658,31 @@ function openEmployeeProfile(employee) {
 
     setupFullscreen();
     setupDropdowns();
+
+      // --- NEW: Setup Clear Filters Button ---
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    if (clearFiltersBtn) {
+      clearFiltersBtn.addEventListener("click", () => {
+        searchQuery = "";
+        activeQueue = null;
+        activeTeamLeader = null;
+
+        const searchInput = document.getElementById("directorySearch");
+        if (searchInput) searchInput.value = "";
+        
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+        if (clearSearchBtn) clearSearchBtn.style.display = "none";
+
+        renderQueueFilters();
+        renderTeamLeaderFilters();
+        renderGrid();
+        updateClearButtonVisibility();
+
+        const scroll = document.getElementById("directoryScroll");
+        if (scroll) scroll.scrollTop = 0;
+      });
+    }
+    // ---------------------------------------
 
     const grid = document.getElementById("employeeGrid");
     if (grid && !grid._directoryClickBound) {
@@ -667,6 +707,7 @@ function openEmployeeProfile(employee) {
         searchQuery = search ? search.value : "";
         if (clearBtn) clearBtn.style.display = searchQuery ? "block" : "none";
         renderGrid();
+         updateClearButtonVisibility(); 
         const scroll = document.getElementById("directoryScroll");
         if (scroll) scroll.scrollTop = 0;
       }
