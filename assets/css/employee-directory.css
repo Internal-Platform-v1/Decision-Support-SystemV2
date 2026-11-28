@@ -713,3 +713,30 @@ body { height: 100%; margin: 0; overflow: hidden; }
   .stats-row { grid-template-columns: 1fr; }
   .employee-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Clear Filters Button ---------- */
+.clear-filters-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  background: #fff5f5;
+  border: 1px solid #ffcdcd;
+  border-radius: 6px;
+  color: #d32f2f;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clear-filters-btn:hover {
+  background: #ffe0e0;
+  border-color: #ffb3b3;
+  color: #b71c1c;
+}
+
+.clear-filters-btn i {
+  font-size: 11px;
+}
