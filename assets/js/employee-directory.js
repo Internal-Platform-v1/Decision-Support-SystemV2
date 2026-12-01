@@ -1,6 +1,7 @@
 /* ============================================================
    BD Tools — Employee Directory
    Reads from assets/references/approved_users.xlsx
+   Tracks live presence via Firestore `presence/{uid}` docs.
    ============================================================ */
 (function () {
   "use strict";
@@ -9,15 +10,23 @@
   const XLSX_LIB_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
   const ADMIN_ROLES  = ["admin", "manager", "administrator"];
 
+  const PRESENCE_STALE_MS     = 75000;   // 75s — offline if lastSeen older
+  const PRESENCE_HEARTBEAT_MS = 25000;   // 25s — heartbeat cadence
+
   let allEmployees = [];
   let activeQueue  = null;
   let activeTeamLeader = null;
   let searchQuery  = "";
   let initialized  = false;
 
-  /* NEW — signed-in viewer state */
-  let currentAuthUser = null;
-  let currentEmployee = null;
+  /* ---- Signed-in viewer + presence state ---- */
+  let currentAuthUser   = null;
+  let currentEmployee   = null;
+  let onlineEmails      = new Set();
+  let myUid             = null;
+  let presenceHeartbeat = null;
+  let presenceUnsub     = null;
+  let presenceBeatFn    = null;
 
   /* ---- Helpers ---- */
   function esc(v) {
@@ -71,30 +80,88 @@
         || document.querySelector("[data-profile-modal]");
   }
 
-  /* ---- Signed-in viewer ---- */
-  function setupAuthWatcher() {
-    const pill = document.getElementById("directoryViewerPill");
-    if (!pill) return;
-
+  /* ---- Auth identity + Firestore presence ---- */
+  function setupAuthAndPresence() {
     if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
-      console.warn("[directory] Firebase Auth not loaded — showing Not signed in");
-      currentAuthUser = null;
-      currentEmployee = null;
+      console.warn("[directory] Firebase not loaded — presence disabled");
       updateViewerState();
       return;
     }
 
-    try {
-      firebase.auth().onAuthStateChanged(user => {
-        currentAuthUser = user || null;
-        updateCurrentEmployeeMatch();
-        updateViewerState();
-        if (allEmployees.length) renderGrid();
-      });
-    } catch (err) {
-      console.warn("[directory] auth watcher failed:", err);
+    const db = firebase.firestore();
+
+    firebase.auth().onAuthStateChanged(user => {
+      const prevUid = myUid;
+      currentAuthUser = user || null;
+
+      // Tear down previous heartbeat + listener
+      if (presenceHeartbeat) { clearInterval(presenceHeartbeat); presenceHeartbeat = null; }
+      if (presenceUnsub)     { presenceUnsub(); presenceUnsub = null; }
+      presenceBeatFn = null;
+
+      if (user) {
+        myUid = user.uid;
+        const ref = db.collection("presence").doc(user.uid);
+
+        presenceBeatFn = () => {
+          ref.set({
+            email: (user.email || "").toLowerCase().trim(),
+            online: true,
+            lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(err => console.warn("[presence] beat failed:", err));
+        };
+
+        presenceBeatFn();
+        presenceHeartbeat = setInterval(presenceBeatFn, PRESENCE_HEARTBEAT_MS);
+
+        presenceUnsub = db.collection("presence").onSnapshot(snapshot => {
+          const next = new Set();
+          const now  = Date.now();
+          snapshot.forEach(doc => {
+            const d = doc.data() || {};
+            const email = String(d.email || "").toLowerCase().trim();
+            if (!email) return;
+            const lastSeen = d.lastSeen && typeof d.lastSeen.toMillis === "function"
+              ? d.lastSeen.toMillis()
+              : 0;
+            const fresh = lastSeen > 0 && (now - lastSeen) < PRESENCE_STALE_MS;
+            if (d.online === true && fresh) next.add(email);
+          });
+          onlineEmails = next;
+          updateViewerState();
+          if (allEmployees.length) renderGrid();
+        }, err => {
+          console.warn("[presence] listener failed:", err);
+        });
+
+        window.addEventListener("beforeunload", () => {
+          try {
+            ref.set({
+              online: false,
+              lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          } catch (e) {}
+        });
+      } else {
+        if (prevUid) {
+          db.collection("presence").doc(prevUid).set({
+            online: false,
+            lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        }
+        myUid = null;
+        onlineEmails = new Set();
+      }
+
+      updateCurrentEmployeeMatch();
       updateViewerState();
-    }
+      if (allEmployees.length) renderGrid();
+    });
+
+    // Re-beat when tab comes back to foreground (browsers throttle background timers)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && presenceBeatFn) presenceBeatFn();
+    });
   }
 
   function updateCurrentEmployeeMatch() {
@@ -115,19 +182,23 @@
 
     pill.classList.remove("is-checking", "is-signed-in", "is-unknown", "is-signed-out");
 
+    const onlineCount  = onlineEmails.size;
+    const onlineSuffix = onlineCount > 0 ? " · " + onlineCount + " online" : "";
+
     if (!currentAuthUser) {
       pill.classList.add("is-signed-out");
       label.textContent = "Not signed in";
+      pill.title = "";
       return;
     }
     if (currentEmployee) {
       pill.classList.add("is-signed-in");
-      label.textContent = "Signed in as " + getDisplayName(currentEmployee);
+      label.textContent = "Signed in as " + getDisplayName(currentEmployee) + onlineSuffix;
       pill.title = currentAuthUser.email || "";
       return;
     }
     pill.classList.add("is-unknown");
-    label.textContent = "Signed in (" + (currentAuthUser.email || "unknown") + ")";
+    label.textContent = "Signed in (" + (currentAuthUser.email || "unknown") + ")" + onlineSuffix;
     pill.title = "Signed-in account is not in the directory";
   }
 
@@ -151,17 +222,9 @@
     const lines = [];
     const seen = new Set();
 
-    if (isRealQueue(cur)) {
-      lines.push({ label: "Current", value: cur, current: true });
-      seen.add(cur);
-    }
-    if (isRealQueue(pri) && !seen.has(pri)) {
-      lines.push({ label: "Primary", value: pri });
-      seen.add(pri);
-    }
-    if (isRealQueue(sec) && !seen.has(sec)) {
-      lines.push({ label: "Secondary", value: sec });
-    }
+    if (isRealQueue(cur)) { lines.push({ label: "Current", value: cur, current: true }); seen.add(cur); }
+    if (isRealQueue(pri) && !seen.has(pri)) { lines.push({ label: "Primary", value: pri }); seen.add(pri); }
+    if (isRealQueue(sec) && !seen.has(sec)) { lines.push({ label: "Secondary", value: sec }); }
     return lines;
   }
 
@@ -170,7 +233,6 @@
     const cur = String(e.currentQueue || e.queue || "").trim();
     const pri = String(e.primaryQueue || "").trim();
     const sec = String(e.secondaryQueue || "").trim();
-
     if (isRealQueue(cur)) set.add(cur);
     if (isRealQueue(pri)) set.add(pri);
     splitSecondary(sec).forEach(p => set.add(p));
@@ -294,9 +356,7 @@
 
     const counts = new Map();
     allEmployees.forEach(e => {
-      atomicQueueNames(e).forEach(name => {
-        counts.set(name, (counts.get(name) || 0) + 1);
-      });
+      atomicQueueNames(e).forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
     });
 
     const queues = Array.from(counts.keys()).sort();
@@ -319,7 +379,6 @@
     });
 
     container.innerHTML = html;
-
     if (label) label.textContent = activeQueue ? activeQueue : "All Queues";
 
     container.querySelectorAll(".filter-item").forEach(item => {
@@ -367,7 +426,6 @@
     });
 
     container.innerHTML = html;
-
     if (label) label.textContent = activeTeamLeader ? activeTeamLeader : "All Team Leaders";
 
     container.querySelectorAll(".filter-item").forEach(item => {
@@ -394,7 +452,7 @@
     if (activeTeamLeader) parts.push(activeTeamLeader);
 
     if (parts.length > 0) {
-      searchInput.value = parts.join(" | "); 
+      searchInput.value = parts.join(" | ");
       if (clearBtn) clearBtn.style.display = "block";
     } else {
       searchInput.value = "";
@@ -482,10 +540,15 @@
     const phone      = (e.phone      || "").trim();
     const supervisor = (e.supervisor || "").trim();
 
-    /* NEW — "this is you" highlight */
     const isMe = currentEmployee && currentEmployee.id === e.id;
     const cardClass = "employee-card" + (isMe ? " is-current-user" : "");
     const youBadge  = isMe ? '<span class="employee-you-badge">You</span>' : "";
+
+    /* NEW — presence dot */
+    const emailKey      = String(email).toLowerCase().trim();
+    const isOnline      = !!(emailKey && onlineEmails.has(emailKey));
+    const presenceCls   = "employee-presence-dot " + (isOnline ? "is-online" : "is-offline");
+    const presenceTitle = isOnline ? "Online — active now" : "Offline";
 
     let tagsHtml = "";
     if (admin) {
@@ -507,12 +570,15 @@
     return (
       '<article class="' + cardClass + '" role="button" tabindex="0" data-employee-key="' + esc(e.id || "") + '" aria-label="View profile for ' + esc(name) + (isMe ? ' (you)' : '') + '">' +
         '<div class="employee-card-head">' +
-          '<div class="employee-avatar">' + esc(initials) + "</div>" +
+          '<div class="employee-avatar-wrap">' +
+            '<div class="employee-avatar">' + esc(initials) + '</div>' +
+            '<span class="' + presenceCls + '" title="' + esc(presenceTitle) + '" aria-label="' + esc(presenceTitle) + '"></span>' +
+          '</div>' +
           '<div class="employee-identity">' +
-            '<div class="employee-name" title="' + esc(name) + '">' + esc(name) + youBadge + "</div>" +
-            '<div class="employee-emp">' + (e.empId ? "EMP " + esc(e.empId) : "") + "</div>" +
-          "</div>" +
-        "</div>" +
+            '<div class="employee-name" title="' + esc(name) + '">' + esc(name) + youBadge + '</div>' +
+            '<div class="employee-emp">' + (e.empId ? "EMP " + esc(e.empId) : "") + '</div>' +
+          '</div>' +
+        '</div>' +
         tagsHtml + renderQueueBlock(e) +
         '<div class="employee-body">' + rowsHtml + "</div>" +
       "</article>"
@@ -549,19 +615,15 @@
   function openEmployeeProfile(employee) {
     const open = () => {
       if (!window.BDProfileModal || typeof window.BDProfileModal.view !== "function") return false;
-
       window.BDProfileModal.view(employee);
-
       setTimeout(() => {
         const fullEl = document.fullscreenElement;
         if (!fullEl) return;
         const modal = findProfileModal();
         if (modal && !fullEl.contains(modal)) fullEl.appendChild(modal);
       }, 50);
-
       return true;
     };
-
     if (!open()) setTimeout(open, 500);
   }
 
@@ -586,19 +648,12 @@
      Global hero-button handlers
      ------------------------------------------------------------ */
   window.scrollToDirectory = function () {
-    searchQuery = ""; 
-    activeQueue = null;
-    activeTeamLeader = null;
-    
+    searchQuery = ""; activeQueue = null; activeTeamLeader = null;
     const searchEl = document.getElementById("directorySearch");
     if (searchEl) searchEl.value = "";
     const clearBtn = document.getElementById("clearSearchBtn");
     if (clearBtn) clearBtn.style.display = "none";
-    
-    renderQueueFilters(); 
-    renderTeamLeaderFilters(); 
-    renderGrid();
-    
+    renderQueueFilters(); renderTeamLeaderFilters(); renderGrid();
     const scrollEl = document.getElementById("directoryScroll");
     if (scrollEl) scrollEl.scrollTop = 0;
   };
@@ -609,19 +664,12 @@
   };
 
   window.clearDirectorySearch = function () {
-    searchQuery = "";
-    activeQueue = null;       
-    activeTeamLeader = null;  
-
+    searchQuery = ""; activeQueue = null; activeTeamLeader = null;
     const input = document.getElementById("directorySearch");
     if (input) input.value = "";
     const clearBtn = document.getElementById("clearSearchBtn");
     if (clearBtn) clearBtn.style.display = "none";
-
-    renderQueueFilters();      
-    renderTeamLeaderFilters(); 
-    renderGrid();
-
+    renderQueueFilters(); renderTeamLeaderFilters(); renderGrid();
     const scrollEl = document.getElementById("directoryScroll");
     if (scrollEl) scrollEl.scrollTop = 0;
     if (input) input.focus();
@@ -638,7 +686,6 @@
 
     const fsIcon  = fsBtn  ? fsBtn.querySelector("i")  : null;
     const expIcon = expBtn ? expBtn.querySelector("i") : null;
-
     let movedModal = null;
 
     function setFullscreenIcon(on) {
@@ -648,7 +695,6 @@
       fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
       fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
     }
-
     function setExpandIcon(on) {
       if (!expBtn || !expIcon) return;
       expIcon.className = on ? "fa-solid fa-minimize" : "fa-solid fa-maximize";
@@ -656,15 +702,10 @@
       expBtn.setAttribute("aria-label", on ? "Exit full page view" : "Expand directory to full page");
       expBtn.setAttribute("aria-pressed", on ? "true" : "false");
     }
-
     function setExpandMode(on) {
       document.body.classList.toggle("directory-expanded", on);
       setExpandIcon(on);
-
-      if (on && document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
-
+      if (on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
       const scroll = document.getElementById("directoryScroll");
       if (scroll) scroll.scrollTop = 0;
     }
@@ -679,16 +720,12 @@
       fsBtn.addEventListener("click", async () => {
         try {
           if (!document.fullscreenElement) {
-            if (document.body.classList.contains("directory-expanded")) {
-              setExpandMode(false);
-            }
-
+            if (document.body.classList.contains("directory-expanded")) setExpandMode(false);
             const modal = findProfileModal();
             if (modal && !target.contains(modal)) {
               movedModal = { el: modal, parent: modal.parentNode };
               target.appendChild(modal);
             }
-
             await target.requestFullscreen();
           } else {
             await document.exitFullscreen();
@@ -703,24 +740,17 @@
     document.addEventListener("fullscreenchange", () => {
       const on = !!document.fullscreenElement;
       setFullscreenIcon(on);
-
-      if (!on) {
-        if (movedModal && movedModal.parent) {
-          try { movedModal.parent.appendChild(movedModal.el); } catch (e) {}
-          movedModal = null;
-        }
+      if (!on && movedModal && movedModal.parent) {
+        try { movedModal.parent.appendChild(movedModal.el); } catch (e) {}
+        movedModal = null;
       }
-
       const scroll = document.getElementById("directoryScroll");
       if (scroll) scroll.scrollTop = 0;
     });
 
     document.addEventListener("keydown", (e) => {
-      if (
-        e.key === "Escape" &&
-        !document.fullscreenElement &&
-        document.body.classList.contains("directory-expanded")
-      ) {
+      if (e.key === "Escape" && !document.fullscreenElement &&
+          document.body.classList.contains("directory-expanded")) {
         setExpandMode(false);
       }
     });
@@ -736,7 +766,7 @@
 
     setupFullscreen();
     setupDropdowns();
-    setupAuthWatcher();                    /* NEW */
+    setupAuthAndPresence();
 
     const grid = document.getElementById("employeeGrid");
     if (grid && !grid._directoryClickBound) {
@@ -749,28 +779,25 @@
       allEmployees = await loadAllEmployees();
       allEmployees.sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b), undefined, { sensitivity: "base" }));
 
-      updateCurrentEmployeeMatch();        /* NEW — auth may have fired first */
-      updateViewerState();                 /* NEW */
+      updateCurrentEmployeeMatch();
+      updateViewerState();
 
       updateStats();
       renderQueueFilters();
       renderTeamLeaderFilters();
       renderGrid();
 
-      const search    = document.getElementById("directorySearch");
-      const clearBtn  = document.getElementById("clearSearchBtn");
+      const search   = document.getElementById("directorySearch");
+      const clearBtn = document.getElementById("clearSearchBtn");
 
       function runSearch() {
         searchQuery = search ? search.value : "";
-        
-        // If user types, override the dropdown filters
         if (activeQueue || activeTeamLeader) {
           activeQueue = null;
           activeTeamLeader = null;
           renderQueueFilters();
           renderTeamLeaderFilters();
         }
-
         if (clearBtn) clearBtn.style.display = searchQuery ? "block" : "none";
         renderGrid();
         const scroll = document.getElementById("directoryScroll");
