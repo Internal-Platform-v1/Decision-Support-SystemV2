@@ -17,14 +17,15 @@
     const LOGGED_USER_KEY  = "bd_logged_in_user";
     const DISPLAY_NAME_KEY = "bd_display_name";
 
-    // Cross-tab sign-out channel
+    // Cross-tab sign-out channel (only used to sync admin state now;
+    // Firebase Auth handles user session sync natively)
     const SIGNOUT_BROADCAST_KEY = "bd_signout_broadcast";
     const AUTH_CHANNEL_NAME     = "bdtools:auth";
 
     const USER_LOOKUP_COLLECTIONS = [
-        { name: "employees",      idFields: ["empId", "employeeId", "emp_id"] },
-        { name: "users",          idFields: ["empId", "employeeId", "emp_id"] },
-        { name: "approved_users", idFields: ["empId", "employeeId", "emp_id"] }
+        { name: "employees",      fields: ["uid", "email"] },
+        { name: "users",          fields: ["uid", "email"] },
+        { name: "approved_users", fields: ["uid", "email"] }
     ];
 
     const ADMIN_ROLES = ["admin", "manager", "administrator"];
@@ -113,7 +114,7 @@
             window.name = JSON.stringify({
                 token: "ok",
                 exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
-                uid: user.id || "",
+                uid: user.uid || user.id || "",
                 email: user.email || "",
                 name: user.name || "",
                 role: user.role || ""
@@ -138,7 +139,7 @@
     }
 
     /* ------------------------------------------------------------
-       Cross-tab sign-out
+       Cross-tab sign-out (admin state only — Firebase Auth handles user)
        ------------------------------------------------------------ */
     function broadcastSignOut() {
         try {
@@ -156,30 +157,17 @@
 
     function setupCrossTabSignOut() {
         function handleRemoteSignOut() {
-            applyLoggedInUser(null);
-
+            clearAdminSession();
             const menu = document.getElementById("settingsMenu");
             if (menu) menu.classList.remove("open");
             const btn = document.getElementById("settingsBtn");
             if (btn) btn.setAttribute("aria-expanded", "false");
-
-            if (window.bdUserLoginGate && typeof window.bdUserLoginGate.open === "function") {
-                window.bdUserLoginGate.open();
-            }
+            // Firebase's own onAuthStateChanged will handle UI + gate.
         }
 
         window.addEventListener("storage", function (event) {
-            if (event.key === SIGNOUT_BROADCAST_KEY && event.newValue) {
-                handleRemoteSignOut();
-                return;
-            }
-            if (event.key === null) {
-                handleRemoteSignOut();
-                return;
-            }
-            if (event.key === LOGGED_USER_KEY && !event.newValue) {
-                handleRemoteSignOut();
-            }
+            if (event.key === SIGNOUT_BROADCAST_KEY && event.newValue) return handleRemoteSignOut();
+            if (event.key === LOGGED_USER_KEY && !event.newValue)     return handleRemoteSignOut();
         });
 
         try {
@@ -260,7 +248,7 @@
     }
 
     /* ------------------------------------------------------------
-       4. User Login Gate
+       4. UI Helpers
        ------------------------------------------------------------ */
     function getInitials(name) {
         const n = String(name || "").trim();
@@ -309,7 +297,7 @@
             try { localStorage.removeItem(DISPLAY_NAME_KEY); } catch (e) {}
         } else {
             const fullName  = displayNameOf(user);
-            const initials  = getInitials(fullName || user.empId || "");
+            const initials  = getInitials(fullName || user.empId || user.email || "");
 
             if (gearEl) gearEl.hidden = true;
             if (initialsEl) {
@@ -320,7 +308,11 @@
             if (userBlock) userBlock.hidden = false;
             if (userAvatar) userAvatar.textContent = initials || "?";
             if (userName) userName.textContent = fullName || "Signed in";
-            if (userEmpEl) userEmpEl.textContent = user.empId ? `EMP ${user.empId}` : "";
+            if (userEmpEl) {
+                userEmpEl.textContent = user.empId
+                    ? `EMP ${user.empId}`
+                    : (user.email || "");
+            }
             if (signOutBtn) signOutBtn.hidden = false;
             if (settingsBtn) {
                 settingsBtn.setAttribute("aria-label", `Account menu for ${fullName || "user"}`);
@@ -348,126 +340,180 @@
         });
     }
 
-    function buildUserFromDoc(docId, empId, data, source) {
+    /* ------------------------------------------------------------
+       5. User Lookup (Firebase Auth aware)
+       ------------------------------------------------------------ */
+    function buildUserFromDoc(docId, data, source, authUser) {
         return {
-            id:            docId,
-            empId:         empId,
-            firstName:     data.firstName || "",
-            lastName:      data.lastName  || "",
-            name:          data.name || data.displayName || data.fullName || "",
-            email:         data.email || "",
-            role:          data.role  || "User",
-            queue:         data.queue || "",
-            currentQueue:  data.currentQueue  || "",
-            primaryQueue:  data.primaryQueue  || "",
-            secondaryQueue:data.secondaryQueue || "",
-            supervisor:    data.supervisor || "",
-            phone:         data.phone || "",
-            title:         data.title || "",
-            department:    data.department || "",
-            location:      data.location || data.region || "",
-            _source:       source
+            id:             docId,
+            uid:            (authUser && authUser.uid) || data.uid || docId,
+            empId:          data.empId || data.employeeId || data.emp_id || "",
+            firstName:      data.firstName || "",
+            lastName:       data.lastName  || "",
+            name:           data.name || data.displayName || data.fullName ||
+                            (authUser && authUser.displayName) || "",
+            email:          data.email || (authUser && authUser.email) || "",
+            role:           data.role  || "User",
+            queue:          data.queue || "",
+            currentQueue:   data.currentQueue  || "",
+            primaryQueue:   data.primaryQueue  || "",
+            secondaryQueue: data.secondaryQueue || "",
+            supervisor:     data.supervisor || "",
+            phone:          data.phone || "",
+            title:          data.title || "",
+            department:     data.department || "",
+            location:       data.location || data.region || "",
+            _source:        source
         };
     }
 
-    async function findEmployeeById(empId) {
+    async function findEmployeeByAuth(authUser) {
         const db = await waitForFirestore();
-        if (!db) return null;
+        if (!db || !authUser) return null;
+
+        const uid   = authUser.uid;
+        const email = String(authUser.email || "").trim().toLowerCase();
 
         for (const col of USER_LOOKUP_COLLECTIONS) {
-            for (const field of col.idFields) {
-                try {
-                    const snap = await db.collection(col.name)
-                        .where(field, "==", empId)
-                        .limit(1)
-                        .get();
-                    if (!snap.empty) {
-                        const doc = snap.docs[0];
-                        return buildUserFromDoc(doc.id, empId, doc.data() || {}, col.name);
-                    }
-                } catch (err) { /* keep trying */ }
-            }
-
+            // 1) direct doc-by-uid
             try {
-                const docSnap = await db.collection(col.name).doc(empId).get();
+                const docSnap = await db.collection(col.name).doc(uid).get();
                 if (docSnap.exists) {
-                    return buildUserFromDoc(docSnap.id, empId, docSnap.data() || {}, col.name);
+                    return buildUserFromDoc(docSnap.id, docSnap.data() || {}, col.name, authUser);
                 }
-            } catch (err) { /* ignore */ }
+            } catch (e) { /* ignore */ }
+
+            // 2) where uid == authUser.uid
+            try {
+                const snap = await db.collection(col.name).where("uid", "==", uid).limit(1).get();
+                if (!snap.empty) {
+                    const d = snap.docs[0];
+                    return buildUserFromDoc(d.id, d.data() || {}, col.name, authUser);
+                }
+            } catch (e) { /* ignore */ }
+
+            // 3) where email == authUser.email (lowercase)
+            if (email) {
+                try {
+                    const snap = await db.collection(col.name).where("email", "==", email).limit(1).get();
+                    if (!snap.empty) {
+                        const d = snap.docs[0];
+                        return buildUserFromDoc(d.id, d.data() || {}, col.name, authUser);
+                    }
+                } catch (e) { /* ignore */ }
+            }
         }
         return null;
     }
 
+    /* ------------------------------------------------------------
+       6. User Login Gate (Firebase Email + Password)
+       ------------------------------------------------------------ */
     function setupUserLogin() {
-        const gate    = document.getElementById("userLoginGate");
-        const form    = document.getElementById("userLoginForm");
-        const input   = document.getElementById("userLoginEmpId");
-        const error   = document.getElementById("userLoginError");
-        const submit  = document.getElementById("userLoginSubmit");
-        const signOut = document.getElementById("signOutBtn");
+        const gate      = document.getElementById("userLoginGate");
+        const form      = document.getElementById("userLoginForm");
+        const emailIn   = document.getElementById("userLoginEmail");
+        const passIn    = document.getElementById("userLoginPassword");
+        const error     = document.getElementById("userLoginError");
+        const submit    = document.getElementById("userLoginSubmit");
+        const signOut   = document.getElementById("signOutBtn");
+        const toggleBtn = document.getElementById("userLoginToggle");
         if (!gate || !form) return;
 
         function open() {
             gate.hidden = false;
             if (error) error.textContent = "";
             if (submit) { submit.classList.remove("loading"); submit.disabled = false; }
-            setTimeout(() => input && input.focus(), 80);
+            setTimeout(() => emailIn && emailIn.focus(), 80);
         }
         function close() { gate.hidden = true; }
 
         window.bdUserLoginGate = { open, close };
 
+        // password visibility toggle
+        if (toggleBtn && passIn) {
+            toggleBtn.addEventListener("click", function () {
+                const showing = passIn.type === "text";
+                passIn.type = showing ? "password" : "text";
+                toggleBtn.textContent = showing ? "Show" : "Hide";
+                toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+            });
+        }
+
+        // sign out
         if (signOut) {
             signOut.hidden = false;
-            signOut.addEventListener("click", function (e) {
+            signOut.addEventListener("click", async function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-
-                broadcastSignOut();
-
-                clearStoredUser();
-                clearAdminSession();
-                applyLoggedInUser(null);
 
                 const menu = document.getElementById("settingsMenu");
                 if (menu) menu.classList.remove("open");
                 const btn = document.getElementById("settingsBtn");
                 if (btn) btn.setAttribute("aria-expanded", "false");
 
+                clearAdminSession();
+
+                try {
+                    if (window.firebase && firebase.auth) {
+                        await firebase.auth().signOut();
+                    }
+                } catch (err) {
+                    console.warn("[header.js] signOut failed:", err);
+                }
+
+                clearStoredUser();
+                broadcastSignOut();
+                applyLoggedInUser(null);
                 open();
             });
         }
 
+        // submit → firebase email + password
         form.addEventListener("submit", async function (e) {
             e.preventDefault();
             if (error) error.textContent = "";
 
-            const raw   = (input && input.value) || "";
-            const empId = raw.trim().replace(/\s+/g, "");
+            const email    = (emailIn && emailIn.value || "").trim().toLowerCase();
+            const password = (passIn && passIn.value) || "";
 
-            if (!empId) {
-                if (error) error.textContent = "Please enter your Employee ID.";
-                if (input) input.focus();
+            if (!email) {
+                if (error) error.textContent = "Please enter your email.";
+                emailIn && emailIn.focus();
                 return;
             }
-            if (empId.length < 3 || empId.length > 20) {
-                if (error) error.textContent = "Please enter a valid Employee ID.";
-                if (input) input.focus();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                if (error) error.textContent = "Please enter a valid email address.";
+                emailIn && emailIn.focus();
+                return;
+            }
+            if (!password) {
+                if (error) error.textContent = "Please enter your password.";
+                passIn && passIn.focus();
                 return;
             }
 
             if (submit) { submit.disabled = true; submit.classList.add("loading"); }
 
             try {
-                const user = await findEmployeeById(empId);
-                if (!user) {
-                    if (error) error.textContent = "Employee ID not found. Please check and try again.";
-                    if (input) input.focus();
-                    return;
+                if (!window.firebase || !firebase.auth) {
+                    throw new Error("Auth service not ready. Please try again.");
                 }
 
-                persistUser(user);
-                applyLoggedInUser(user);
+                const cred     = await firebase.auth().signInWithEmailAndPassword(email, password);
+                const authUser = cred.user;
+
+                const user = await findEmployeeByAuth(authUser);
+
+                const finalUser = user || {
+                    uid:   authUser.uid,
+                    email: authUser.email || email,
+                    name:  authUser.displayName || email.split("@")[0],
+                    role:  "User"
+                };
+
+                persistUser(finalUser);
+                applyLoggedInUser(finalUser);
                 close();
 
                 if (typeof window.bdToolsUserReady === "function") {
@@ -477,27 +523,101 @@
                 }
             } catch (err) {
                 console.error("[header.js] login failed:", err);
-                if (error) error.textContent = "Could not verify your Employee ID. Please try again.";
+                let msg = "Sign in failed. Please try again.";
+                switch (err.code) {
+                    case "auth/invalid-email":        msg = "That email address is not valid."; break;
+                    case "auth/user-not-found":
+                    case "auth/wrong-password":
+                    case "auth/invalid-credential":
+                    case "auth/invalid-login-credentials":
+                        msg = "Incorrect email or password."; break;
+                    case "auth/user-disabled":        msg = "This account has been disabled. Contact DSS."; break;
+                    case "auth/too-many-requests":    msg = "Too many attempts. Please try again in a few minutes."; break;
+                    case "auth/network-request-failed": msg = "Network error. Check your connection."; break;
+                    default:
+                        if (err.message && err.message.includes("Auth service")) msg = err.message;
+                }
+                if (error) error.textContent = msg;
             } finally {
                 if (submit) { submit.disabled = false; submit.classList.remove("loading"); }
             }
         });
 
-        const existing = getStoredUser();
-        if (existing && (existing.empId || existing.name || existing.firstName)) {
-            applyLoggedInUser(existing);
-            close();
-            setTimeout(() => {
-                if (typeof window.bdToolsUserReady === "function") window.bdToolsUserReady();
-            }, 0);
-            return;
-        }
-
-        open();
+        // NOTE: do NOT auto-open here — the auth state listener decides
     }
 
     /* ------------------------------------------------------------
-       5. Settings Dropdown
+       7. Firebase Auth state — single source of truth
+       ------------------------------------------------------------ */
+    function setupAuthListener() {
+        if (!window.firebase || !firebase.auth) {
+            setTimeout(setupAuthListener, 200);
+            return;
+        }
+        if (setupAuthListener._bound) return;
+        setupAuthListener._bound = true;
+
+        // Safety net: if firebase never fires, show the gate
+        const fallbackTimer = setTimeout(() => {
+            if (!getStoredUser() && window.bdUserLoginGate) {
+                window.bdUserLoginGate.open();
+            }
+        }, 4000);
+
+        firebase.auth().onAuthStateChanged(async (authUser) => {
+            clearTimeout(fallbackTimer);
+
+            // ---- Signed out ----
+            if (!authUser) {
+                clearStoredUser();
+                applyLoggedInUser(null);
+                if (window.bdUserLoginGate) window.bdUserLoginGate.open();
+                return;
+            }
+
+            // ---- Signed in ----
+            const cached = getStoredUser();
+
+            // Fast path: cached profile matches this auth uid → use it
+            if (cached && cached.uid === authUser.uid) {
+                applyLoggedInUser(cached);
+                if (window.bdUserLoginGate) window.bdUserLoginGate.close();
+                setTimeout(() => {
+                    if (typeof window.bdToolsUserReady === "function") window.bdToolsUserReady();
+                    else window.dispatchEvent(new Event("bdtools:user-ready"));
+                }, 0);
+                return;
+            }
+
+            // Slow path: look up the profile in Firestore
+            let profile = null;
+            try {
+                profile = await findEmployeeByAuth(authUser);
+            } catch (err) {
+                console.warn("[header.js] profile lookup failed:", err);
+            }
+
+            const finalUser = profile || {
+                uid:   authUser.uid,
+                email: authUser.email || "",
+                name:  authUser.displayName ||
+                       (authUser.email ? authUser.email.split("@")[0] : "User"),
+                role:  "User"
+            };
+
+            persistUser(finalUser);
+            applyLoggedInUser(finalUser);
+            if (window.bdUserLoginGate) window.bdUserLoginGate.close();
+
+            setTimeout(() => {
+                if (typeof window.bdToolsUserReady === "function") window.bdToolsUserReady();
+                else window.dispatchEvent(new Event("bdtools:user-ready"));
+            }, 0);
+        });
+    }
+
+    /* ------------------------------------------------------------
+       8. Settings Dropdown
        ------------------------------------------------------------ */
     function setupSettings() {
         const button = document.getElementById("settingsBtn");
@@ -548,7 +668,7 @@
     }
 
     /* ------------------------------------------------------------
-       5b. Nav dropdowns (Directory + Tools)
+       8b. Nav dropdowns (Directory + Tools)
        ------------------------------------------------------------ */
     function setupNavDropdowns() {
         const wrappers = Array.from(document.querySelectorAll(".nav-dropdown-wrapper"));
@@ -573,11 +693,9 @@
                 e.preventDefault();
                 e.stopPropagation();
 
-                // Close settings menu if it's open
                 const settingsMenu = document.getElementById("settingsMenu");
                 if (settingsMenu) settingsMenu.classList.remove("open");
 
-                // Close the other nav dropdown
                 closeAll(wrapper);
 
                 const open = menu.classList.toggle("open");
@@ -594,7 +712,6 @@
             });
         });
 
-        // Click anywhere outside a dropdown → close them all
         document.addEventListener("click", e => {
             if (!e.target.closest(".nav-dropdown-wrapper")) {
                 closeAll(null);
@@ -603,7 +720,7 @@
     }
 
     /* ------------------------------------------------------------
-       6. Navigation (direct buttons + active state)
+       9. Navigation (direct buttons + active state)
        ------------------------------------------------------------ */
     function setupNavigation() {
         const currentPage = window.location.pathname.split("/").pop().toLowerCase();
@@ -611,7 +728,6 @@
         function syncActiveState() {
             document.querySelectorAll(".brand-nav .nav-item").forEach(n => n.classList.remove("active"));
 
-            // Dropdown pages first — light up the owning dropdown button
             const dropdownOwnerId = DROPDOWN_PAGES[currentPage];
             if (dropdownOwnerId) {
                 const owner = document.getElementById(dropdownOwnerId);
@@ -619,7 +735,6 @@
                 return;
             }
 
-            // Direct pages
             document.querySelectorAll(".brand-nav .nav-item").forEach(item => {
                 const dest = NAV_DEST[item.dataset.nav];
                 if (dest && currentPage === dest.toLowerCase()) item.classList.add("active");
@@ -633,7 +748,7 @@
         document.addEventListener("click", function (e) {
             const item = e.target.closest(".brand-nav .nav-item");
             if (!item) return;
-            if (item.classList.contains("has-dropdown")) return;   // dropdowns handled separately
+            if (item.classList.contains("has-dropdown")) return;
 
             const dest = NAV_DEST[item.dataset.nav];
             if (!dest) return;
@@ -646,7 +761,7 @@
     }
 
     /* ------------------------------------------------------------
-       7. Notification System
+       10. Notification System
        ------------------------------------------------------------ */
     function getSeenAnnouncements() {
         try { return JSON.parse(localStorage.getItem(VIEWED_KEY)) || {}; } catch (e) { return {}; }
@@ -918,7 +1033,7 @@
     }
 
     /* ------------------------------------------------------------
-       8. Global Search
+       11. Global Search
        ------------------------------------------------------------ */
     function setupSearch() {
         const input = document.getElementById("globalSearch");
@@ -927,7 +1042,7 @@
     }
 
     /* ------------------------------------------------------------
-       9. User Profile Modal — VIEW ONLY
+       12. User Profile Modal — VIEW ONLY
        ------------------------------------------------------------ */
     function deriveFirstLast(user) {
         if (!user) return { firstName: "", lastName: "" };
@@ -991,7 +1106,11 @@
         if (nameEl) nameEl.textContent = displayName;
 
         const empBadge = document.getElementById("profileModalEmpId");
-        if (empBadge) empBadge.textContent = user.empId ? `EMP ${user.empId}` : "EMP --";
+        if (empBadge) {
+            empBadge.textContent = user.empId
+                ? `EMP ${user.empId}`
+                : (user.email || "EMP --");
+        }
 
         const roleBadge = document.getElementById("profileModalRole");
         if (roleBadge) {
@@ -1065,13 +1184,14 @@
     }
 
     /* ------------------------------------------------------------
-       10. Initialize
+       13. Initialize
        ------------------------------------------------------------ */
     function start() {
         if (start._done) return;
         start._done = true;
 
         setupUserLogin();
+        setupAuthListener();
         setupTheme();
         setupSettings();
         setupNavDropdowns();
