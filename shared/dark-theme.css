@@ -2626,3 +2626,37 @@ html[data-theme="dark"] .about-testimonial {
 html[data-theme="dark"] .about-testimonial p         { color: #d0d0e4; }
 html[data-theme="dark"] .about-testimonial-author    { color: #c4b5fd; }
 html[data-theme="dark"] .about-testimonial-quote     { color: #c4b5fd; opacity: .22; }
+
+/* ---------- Employee directory: viewer pill + own-card highlight ---------- */
+html[data-theme="dark"] .directory-viewer-pill {
+  border-color: #2f2f4a;
+  background: rgba(167,139,250,.14);
+  color: #c4b5fd;
+}
+html[data-theme="dark"] .directory-viewer-pill.is-signed-in {
+  border-color: rgba(134,239,172,.32);
+  background: rgba(96,196,110,.14);
+  color: #86efac;
+}
+html[data-theme="dark"] .directory-viewer-pill.is-unknown {
+  border-color: rgba(253,186,116,.32);
+  background: rgba(255,159,77,.14);
+  color: #fdba74;
+}
+html[data-theme="dark"] .directory-viewer-pill.is-signed-out {
+  border-color: #2f2f4a;
+  background: #1e1e33;
+  color: #8b8ba8;
+}
+
+html[data-theme="dark"] .employee-card.is-current-user {
+  border-color: #c4b5fd;
+  box-shadow: 0 0 0 2px rgba(196,181,253,.24), var(--shadow-card);
+}
+html[data-theme="dark"] .employee-card.is-current-user::after {
+  background: #c4b5fd;
+}
+html[data-theme="dark"] .employee-you-badge {
+  background: #c4b5fd;
+  color: #17172a;
+}
