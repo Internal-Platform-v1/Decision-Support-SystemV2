@@ -15,6 +15,10 @@
   let searchQuery  = "";
   let initialized  = false;
 
+  /* NEW — signed-in viewer state */
+  let currentAuthUser = null;
+  let currentEmployee = null;
+
   /* ---- Helpers ---- */
   function esc(v) {
     return String(v ?? "").replace(/[&<>"']/g, ch => ({
@@ -65,6 +69,66 @@
         || document.querySelector(".bd-profile-modal")
         || document.querySelector(".profile-modal")
         || document.querySelector("[data-profile-modal]");
+  }
+
+  /* ---- Signed-in viewer ---- */
+  function setupAuthWatcher() {
+    const pill = document.getElementById("directoryViewerPill");
+    if (!pill) return;
+
+    if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
+      console.warn("[directory] Firebase Auth not loaded — showing Not signed in");
+      currentAuthUser = null;
+      currentEmployee = null;
+      updateViewerState();
+      return;
+    }
+
+    try {
+      firebase.auth().onAuthStateChanged(user => {
+        currentAuthUser = user || null;
+        updateCurrentEmployeeMatch();
+        updateViewerState();
+        if (allEmployees.length) renderGrid();
+      });
+    } catch (err) {
+      console.warn("[directory] auth watcher failed:", err);
+      updateViewerState();
+    }
+  }
+
+  function updateCurrentEmployeeMatch() {
+    if (!currentAuthUser || !currentAuthUser.email) {
+      currentEmployee = null;
+      return;
+    }
+    const email = String(currentAuthUser.email).toLowerCase().trim();
+    currentEmployee = allEmployees.find(e =>
+      String(e.email || "").toLowerCase().trim() === email
+    ) || null;
+  }
+
+  function updateViewerState() {
+    const pill  = document.getElementById("directoryViewerPill");
+    const label = document.getElementById("viewerLabel");
+    if (!pill || !label) return;
+
+    pill.classList.remove("is-checking", "is-signed-in", "is-unknown", "is-signed-out");
+
+    if (!currentAuthUser) {
+      pill.classList.add("is-signed-out");
+      label.textContent = "Not signed in";
+      return;
+    }
+    if (currentEmployee) {
+      pill.classList.add("is-signed-in");
+      label.textContent = "Signed in as " + getDisplayName(currentEmployee);
+      pill.title = currentAuthUser.email || "";
+      return;
+    }
+    pill.classList.add("is-unknown");
+    label.textContent = "Signed in (" + (currentAuthUser.email || "unknown") + ")";
+    pill.title = "Signed-in account is not in the directory";
   }
 
   /* ---- Queue helpers ---- */
@@ -269,7 +333,7 @@
         if (scroll) scroll.scrollTop = 0;
       });
     });
-  } // <--- THIS WAS MISSING
+  }
 
   /* ---- Team Leader filter dropdown ---- */
   function renderTeamLeaderFilters() {
@@ -337,7 +401,7 @@
       if (clearBtn) clearBtn.style.display = "none";
     }
   }
-     
+
   /* ---- Setup Dropdowns ---- */
   function setupDropdowns() {
     const dropdowns = [
@@ -418,6 +482,11 @@
     const phone      = (e.phone      || "").trim();
     const supervisor = (e.supervisor || "").trim();
 
+    /* NEW — "this is you" highlight */
+    const isMe = currentEmployee && currentEmployee.id === e.id;
+    const cardClass = "employee-card" + (isMe ? " is-current-user" : "");
+    const youBadge  = isMe ? '<span class="employee-you-badge">You</span>' : "";
+
     let tagsHtml = "";
     if (admin) {
       tagsHtml = '<div class="employee-tags"><span class="employee-tag admin">' + esc(role || "Admin") + '</span></div>';
@@ -436,11 +505,11 @@
     if (phone) rowsHtml += '<div class="employee-row"><i class="fa-solid fa-phone"></i><span>' + esc(phone) + "</span></div>";
 
     return (
-      '<article class="employee-card" role="button" tabindex="0" data-employee-key="' + esc(e.id || "") + '" aria-label="View profile for ' + esc(name) + '">' +
+      '<article class="' + cardClass + '" role="button" tabindex="0" data-employee-key="' + esc(e.id || "") + '" aria-label="View profile for ' + esc(name) + (isMe ? ' (you)' : '') + '">' +
         '<div class="employee-card-head">' +
           '<div class="employee-avatar">' + esc(initials) + "</div>" +
           '<div class="employee-identity">' +
-            '<div class="employee-name" title="' + esc(name) + '">' + esc(name) + "</div>" +
+            '<div class="employee-name" title="' + esc(name) + '">' + esc(name) + youBadge + "</div>" +
             '<div class="employee-emp">' + (e.empId ? "EMP " + esc(e.empId) : "") + "</div>" +
           "</div>" +
         "</div>" +
@@ -667,6 +736,7 @@
 
     setupFullscreen();
     setupDropdowns();
+    setupAuthWatcher();                    /* NEW */
 
     const grid = document.getElementById("employeeGrid");
     if (grid && !grid._directoryClickBound) {
@@ -678,6 +748,9 @@
     try {
       allEmployees = await loadAllEmployees();
       allEmployees.sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b), undefined, { sensitivity: "base" }));
+
+      updateCurrentEmployeeMatch();        /* NEW — auth may have fired first */
+      updateViewerState();                 /* NEW */
 
       updateStats();
       renderQueueFilters();
