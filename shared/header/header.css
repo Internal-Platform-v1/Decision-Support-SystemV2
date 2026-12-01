@@ -572,6 +572,24 @@
 }
 .user-login-input::placeholder { color: #b7b8c8; font-weight: 500; }
 
+.user-login-toggle {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: #6b25df;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+.user-login-toggle:hover { background: #f0e6ff; color: #4d148c; }
+.user-login-toggle:focus-visible {
+    outline: 2px solid rgba(107, 37, 223, .35);
+    outline-offset: 1px;
+}
+
 .user-login-error {
     min-height: 18px;
     font-size: 11.5px;
