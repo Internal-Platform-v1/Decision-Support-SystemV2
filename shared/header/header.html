@@ -267,6 +267,98 @@
 </div>
 
 <!-- =============================================
+     FORCED PASSWORD CHANGE MODAL
+     Shown on first login when mustChangePassword = true
+     ============================================= -->
+<div class="password-change-modal" id="passwordChangeModal" hidden>
+    <div class="password-change-backdrop"></div>
+
+    <div class="password-change-card" role="dialog" aria-modal="true" aria-labelledby="passwordChangeTitle">
+        <div class="password-change-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <rect x="4" y="10" width="16" height="10" rx="2"/>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                <circle cx="12" cy="15" r="1.5"/>
+            </svg>
+        </div>
+
+        <h2 id="passwordChangeTitle">Set Your New Password</h2>
+        <p class="password-change-copy">
+            For security, replace your temporary password before continuing.
+        </p>
+
+        <form class="password-change-form" id="passwordChangeForm" novalidate>
+            <label class="password-change-field">
+                <span class="password-change-label">New Password</span>
+                <span class="password-change-input-wrap">
+                    <svg class="password-change-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="10" width="16" height="10" rx="2"/>
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                    </svg>
+                    <input type="password" id="passwordChangeNew" class="password-change-input"
+                           placeholder="At least 6 characters" autocomplete="new-password"
+                           spellcheck="false" autocapitalize="off">
+                    <button type="button" class="password-change-toggle"
+                            data-toggle-for="passwordChangeNew"
+                            aria-label="Show password">Show</button>
+                </span>
+            </label>
+
+            <label class="password-change-field">
+                <span class="password-change-label">Confirm New Password</span>
+                <span class="password-change-input-wrap">
+                    <svg class="password-change-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="10" width="16" height="10" rx="2"/>
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                    </svg>
+                    <input type="password" id="passwordChangeConfirm" class="password-change-input"
+                           placeholder="Re-enter new password" autocomplete="new-password"
+                           spellcheck="false" autocapitalize="off">
+                    <button type="button" class="password-change-toggle"
+                            data-toggle-for="passwordChangeConfirm"
+                            aria-label="Show password">Show</button>
+                </span>
+            </label>
+
+            <ul class="password-change-hints" id="passwordChangeHints" aria-live="polite">
+                <li data-rule="length">
+                    <span class="password-change-hint-icon" aria-hidden="true"></span>
+                    At least 6 characters
+                </li>
+                <li data-rule="match">
+                    <span class="password-change-hint-icon" aria-hidden="true"></span>
+                    Both passwords match
+                </li>
+                <li data-rule="not-temp">
+                    <span class="password-change-hint-icon" aria-hidden="true"></span>
+                    Not your temporary password
+                </li>
+            </ul>
+
+            <div class="password-change-error" id="passwordChangeError" role="alert" aria-live="polite"></div>
+
+            <div class="password-change-actions">
+                <button type="button" class="password-change-btn ghost" id="passwordChangeSignOut">
+                    <span aria-hidden="true">↩</span> Sign Out
+                </button>
+                <button type="submit" class="password-change-btn primary" id="passwordChangeSubmit">
+                    <span class="password-change-btn-label">Update Password</span>
+                    <span class="password-change-btn-spinner" aria-hidden="true"></span>
+                </button>
+            </div>
+        </form>
+
+        <div class="password-change-footnote">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v.01M11 12h1v4h1"/>
+            </svg>
+            Your new password is private — only you will know it.
+        </div>
+    </div>
+</div>
+
+<!-- =============================================
      USER PROFILE MODAL  (view only)
      ============================================= -->
 <div class="profile-modal" id="profileModal" hidden>
