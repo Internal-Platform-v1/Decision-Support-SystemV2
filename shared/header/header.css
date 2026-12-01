@@ -1018,3 +1018,258 @@
         transition: none !important;
     }
 }
+
+/* ============================================================
+   FORCED PASSWORD CHANGE MODAL
+   Shown on first login when mustChangePassword = true.
+   Non-dismissable — must set a new password or sign out.
+   ============================================================ */
+.password-change-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646; /* above the login gate */
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+.password-change-modal[hidden] { display: none !important; }
+
+.password-change-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 15, 45, .55);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    animation: userGateFade .22s ease;
+}
+
+.password-change-card {
+    position: relative;
+    width: min(440px, 100%);
+    padding: 30px 28px 22px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 30px 70px rgba(31, 25, 87, .32);
+    text-align: center;
+    animation: userGateRise .32s cubic-bezier(.22, 1, .36, 1);
+}
+
+.password-change-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #6b25df, #4d148c);
+    color: #fff;
+}
+.password-change-icon svg {
+    width: 26px; height: 26px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.password-change-card h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #17174b;
+}
+.password-change-copy {
+    margin: 0 0 22px;
+    font-size: 12.5px;
+    color: #6d6e91;
+}
+
+.password-change-form { display: grid; gap: 14px; text-align: left; }
+
+.password-change-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4b4d6b;
+}
+
+.password-change-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #e3e0f0;
+    border-radius: 10px;
+    background: #faf9ff;
+    transition: 0.2s;
+}
+.password-change-input-wrap:focus-within {
+    border-color: #6b25df;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(107, 37, 223, .1);
+}
+
+.password-change-field-icon {
+    width: 18px; height: 18px;
+    fill: none; stroke: #9ea0b8;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    flex: 0 0 auto;
+    transition: stroke .2s ease;
+}
+.password-change-input-wrap:focus-within .password-change-field-icon { stroke: #6b25df; }
+
+.password-change-input {
+    flex: 1;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: #17174b;
+    letter-spacing: 0.02em;
+}
+.password-change-input::placeholder { color: #b7b8c8; font-weight: 500; }
+
+.password-change-toggle {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: #6b25df;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+.password-change-toggle:hover { background: #f0e6ff; color: #4d148c; }
+.password-change-toggle:focus-visible {
+    outline: 2px solid rgba(107, 37, 223, .35);
+    outline-offset: 1px;
+}
+
+/* requirement hints */
+.password-change-hints {
+    list-style: none;
+    margin: 0;
+    padding: 10px 12px;
+    background: #f9f7fd;
+    border: 1px solid #ece8f8;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.password-change-hints li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #6d6e91;
+    transition: color .2s ease;
+}
+.password-change-hint-icon {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid #d4d2e0;
+    flex: 0 0 14px;
+    position: relative;
+    transition: all .2s ease;
+}
+.password-change-hints li.valid { color: #0a7d3e; }
+.password-change-hints li.valid .password-change-hint-icon {
+    background: #0a7d3e;
+    border-color: #0a7d3e;
+}
+.password-change-hints li.valid .password-change-hint-icon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 4px;
+    height: 7px;
+    border: solid #fff;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+.password-change-hints li.invalid { color: #c81e3a; }
+.password-change-hints li.invalid .password-change-hint-icon { border-color: #c81e3a; }
+
+.password-change-error {
+    min-height: 18px;
+    font-size: 11.5px;
+    color: #c81e3a;
+    opacity: 0;
+    transition: 0.2s;
+}
+.password-change-error:not(:empty) { opacity: 1; }
+
+.password-change-actions { display: flex; gap: 9px; }
+
+.password-change-btn {
+    flex: 1;
+    height: 48px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+}
+.password-change-btn.ghost {
+    flex: 0 0 auto;
+    padding: 0 16px;
+    background: #f3f2fa;
+    color: #4b4d6b;
+    transition: background .18s ease;
+}
+.password-change-btn.ghost:hover { background: #ecebf5; }
+.password-change-btn.primary {
+    background: linear-gradient(135deg, #6b25df, #4d148c);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(77, 20, 140, .24);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.password-change-btn.primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(77, 20, 140, .32);
+}
+.password-change-btn.primary:disabled { opacity: .72; cursor: default; }
+
+.password-change-btn-spinner {
+    display: none;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: userGateSpin .7s linear infinite;
+}
+.password-change-btn.loading .password-change-btn-label { opacity: .8; }
+.password-change-btn.loading .password-change-btn-spinner { display: inline-block; }
+
+.password-change-footnote {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #f0f0f5;
+    font-size: 10.5px;
+    color: #9ea0b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.password-change-footnote svg {
+    width: 14px; height: 14px;
+    fill: none; stroke: currentColor;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .password-change-backdrop,
+    .password-change-card { animation: none !important; }
+}
