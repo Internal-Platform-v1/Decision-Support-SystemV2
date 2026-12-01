@@ -363,6 +363,11 @@
             title:          data.title || "",
             department:     data.department || "",
             location:       data.location || data.region || "",
+            mustChangePassword:
+                data.mustChangePassword === true ||
+                data.mustChangePassword === "true" ||
+                data.must_change_password === true ||
+                data.must_change_password === "true",
             _source:        source
         };
     }
@@ -465,6 +470,10 @@
                 clearStoredUser();
                 broadcastSignOut();
                 applyLoggedInUser(null);
+
+                // Ensure the password-change modal can't linger on top of the login gate.
+                if (window.bdPasswordChangeModal) window.bdPasswordChangeModal.close();
+
                 open();
             });
         }
@@ -515,6 +524,14 @@
                 persistUser(finalUser);
                 applyLoggedInUser(finalUser);
                 close();
+
+                // First-login guard — block app boot until password is replaced.
+                if (finalUser.mustChangePassword) {
+                    if (window.bdPasswordChangeModal) {
+                        window.bdPasswordChangeModal.open(finalUser);
+                    }
+                    return;
+                }
 
                 if (typeof window.bdToolsUserReady === "function") {
                     window.bdToolsUserReady();
@@ -571,6 +588,7 @@
             if (!authUser) {
                 clearStoredUser();
                 applyLoggedInUser(null);
+                if (window.bdPasswordChangeModal) window.bdPasswordChangeModal.close();
                 if (window.bdUserLoginGate) window.bdUserLoginGate.open();
                 return;
             }
@@ -582,6 +600,14 @@
             if (cached && cached.uid === authUser.uid) {
                 applyLoggedInUser(cached);
                 if (window.bdUserLoginGate) window.bdUserLoginGate.close();
+
+                if (cached.mustChangePassword) {
+                    if (window.bdPasswordChangeModal) {
+                        window.bdPasswordChangeModal.open(cached);
+                    }
+                    return; // do NOT fire user-ready
+                }
+
                 setTimeout(() => {
                     if (typeof window.bdToolsUserReady === "function") window.bdToolsUserReady();
                     else window.dispatchEvent(new Event("bdtools:user-ready"));
@@ -608,6 +634,13 @@
             persistUser(finalUser);
             applyLoggedInUser(finalUser);
             if (window.bdUserLoginGate) window.bdUserLoginGate.close();
+
+            if (finalUser.mustChangePassword) {
+                if (window.bdPasswordChangeModal) {
+                    window.bdPasswordChangeModal.open(finalUser);
+                }
+                return; // do NOT fire user-ready
+            }
 
             setTimeout(() => {
                 if (typeof window.bdToolsUserReady === "function") window.bdToolsUserReady();
@@ -1184,6 +1217,206 @@
     }
 
     /* ------------------------------------------------------------
+       12b. Forced Password Change Modal
+       ------------------------------------------------------------ */
+    function setupPasswordChangeModal() {
+        const modal = document.getElementById("passwordChangeModal");
+        if (!modal) return;
+
+        const form       = document.getElementById("passwordChangeForm");
+        const newIn      = document.getElementById("passwordChangeNew");
+        const confirmIn  = document.getElementById("passwordChangeConfirm");
+        const errorEl    = document.getElementById("passwordChangeError");
+        const submit     = document.getElementById("passwordChangeSubmit");
+        const signOutBtn = document.getElementById("passwordChangeSignOut");
+        const hintList   = document.getElementById("passwordChangeHints");
+
+        const MIN_LENGTH    = 6;
+        const TEMP_PASSWORD = "fedex1";
+
+        let currentUser = null;
+
+        function setError(msg) {
+            if (errorEl) errorEl.textContent = msg || "";
+        }
+
+        function updateHint(rule, valid, touched) {
+            if (!hintList) return;
+            const li = hintList.querySelector(`[data-rule="${rule}"]`);
+            if (!li) return;
+            li.classList.toggle("valid",   Boolean(valid && touched));
+            li.classList.toggle("invalid", Boolean(!valid && touched));
+        }
+
+        function checkRules() {
+            const pw      = newIn ? newIn.value : "";
+            const confirm = confirmIn ? confirmIn.value : "";
+
+            const lengthOk  = pw.length >= MIN_LENGTH;
+            const matchOk   = pw.length > 0 && pw === confirm;
+            const tempPw    = (currentUser && currentUser.tempPassword) || TEMP_PASSWORD;
+            const notTempOk = pw.length > 0 && pw.toLowerCase() !== String(tempPw).toLowerCase();
+
+            updateHint("length",   lengthOk,  pw.length > 0);
+            updateHint("match",    matchOk,   confirm.length > 0);
+            updateHint("not-temp", notTempOk, pw.length > 0);
+
+            return lengthOk && matchOk && notTempOk;
+        }
+
+        function resetForm() {
+            if (form) form.reset();
+            setError("");
+            if (hintList) {
+                hintList.querySelectorAll("li").forEach(li => {
+                    li.classList.remove("valid", "invalid");
+                });
+            }
+            modal.querySelectorAll(".password-change-toggle").forEach(btn => {
+                const input = document.getElementById(btn.dataset.toggleFor);
+                if (input) input.type = "password";
+                btn.textContent = "Show";
+                btn.setAttribute("aria-label", "Show password");
+            });
+            if (submit) {
+                submit.disabled = false;
+                submit.classList.remove("loading");
+            }
+        }
+
+        function open(user) {
+            currentUser = user || getStoredUser();
+            if (!currentUser) return;
+            if (modal.hidden) {
+                resetForm();
+                modal.hidden = false;
+            }
+            setTimeout(() => newIn && newIn.focus(), 80);
+        }
+
+        function close() {
+            modal.hidden = true;
+            resetForm();
+        }
+
+        window.bdPasswordChangeModal = { open, close };
+
+        // password visibility toggles
+        modal.querySelectorAll(".password-change-toggle").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const input = document.getElementById(this.dataset.toggleFor);
+                if (!input) return;
+                const showing = input.type === "text";
+                input.type = showing ? "password" : "text";
+                this.textContent = showing ? "Show" : "Hide";
+                this.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+            });
+        });
+
+        // live validation
+        if (newIn)     newIn.addEventListener("input",     () => { setError(""); checkRules(); });
+        if (confirmIn) confirmIn.addEventListener("input", () => { setError(""); checkRules(); });
+
+        // sign out
+        if (signOutBtn) {
+            signOutBtn.addEventListener("click", async function () {
+                try {
+                    if (window.firebase && firebase.auth) await firebase.auth().signOut();
+                } catch (e) { /* ignore */ }
+                clearAdminSession();
+                clearStoredUser();
+                close();
+                if (window.bdUserLoginGate) window.bdUserLoginGate.open();
+            });
+        }
+
+        // submit — update password + clear flag
+        if (form) {
+            form.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                setError("");
+
+                if (!checkRules()) {
+                    setError("Please satisfy all password requirements.");
+                    return;
+                }
+
+                const newPassword = newIn.value;
+
+                if (submit) { submit.disabled = true; submit.classList.add("loading"); }
+
+                try {
+                    const authUser = firebase.auth().currentUser;
+                    if (!authUser) throw new Error("not-signed-in");
+
+                    await authUser.updatePassword(newPassword);
+
+                    // Clear the Firestore flag so future logins skip this modal.
+                    const db = firestore();
+                    if (db && currentUser && currentUser._source && currentUser.id) {
+                        try {
+                            await db.collection(currentUser._source)
+                                    .doc(currentUser.id)
+                                    .update({ mustChangePassword: false });
+                        } catch (err) {
+                            console.warn("[header.js] could not clear mustChangePassword:", err);
+                        }
+                    }
+
+                    currentUser.mustChangePassword = false;
+                    persistUser(currentUser);
+
+                    close();
+
+                    if (typeof window.bdToolsUserReady === "function") {
+                        window.bdToolsUserReady();
+                    } else {
+                        window.dispatchEvent(new Event("bdtools:user-ready"));
+                    }
+                } catch (err) {
+                    console.error("[header.js] password change failed:", err);
+
+                    let msg = "Could not update password. Please try again.";
+                    const code = err && err.code;
+
+                    if (code === "auth/weak-password") {
+                        msg = "Password is too weak. Use at least 6 characters.";
+                    } else if (code === "auth/requires-recent-login") {
+                        msg = "Your session expired. Signing you out…";
+                        setTimeout(async () => {
+                            try { await firebase.auth().signOut(); } catch (_) {}
+                            clearStoredUser();
+                            close();
+                            if (window.bdUserLoginGate) window.bdUserLoginGate.open();
+                        }, 1600);
+                    } else if (code === "auth/network-request-failed") {
+                        msg = "Network error. Check your connection.";
+                    } else if (code === "auth/too-many-requests") {
+                        msg = "Too many attempts. Please try again in a few minutes.";
+                    } else if (err && err.message === "not-signed-in") {
+                        msg = "You are not signed in. Please sign in again.";
+                    }
+
+                    setError(msg);
+
+                    if (submit) {
+                        submit.disabled = false;
+                        submit.classList.remove("loading");
+                    }
+                }
+            });
+        }
+
+        // Block Escape from closing the modal (capture-phase so no other handler wins).
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && !modal.hidden) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        }, true);
+    }
+
+    /* ------------------------------------------------------------
        13. Initialize
        ------------------------------------------------------------ */
     function start() {
@@ -1191,6 +1424,7 @@
         start._done = true;
 
         setupUserLogin();
+        setupPasswordChangeModal();
         setupAuthListener();
         setupTheme();
         setupSettings();
