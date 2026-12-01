@@ -367,7 +367,9 @@
                 data.mustChangePassword === true ||
                 data.mustChangePassword === "true" ||
                 data.must_change_password === true ||
-                data.must_change_password === "true",
+                data.must_change_password === "true" ||
+                data.forcePasswordChange === true ||
+                data.forcePasswordChange === "true",
             _source:        source
         };
     }
@@ -1351,15 +1353,18 @@
 
                     await authUser.updatePassword(newPassword);
 
-                    // Clear the Firestore flag so future logins skip this modal.
+                    // Clear BOTH flags so it works forever
                     const db = firestore();
                     if (db && currentUser && currentUser._source && currentUser.id) {
                         try {
                             await db.collection(currentUser._source)
                                     .doc(currentUser.id)
-                                    .update({ mustChangePassword: false });
+                                    .update({ 
+                                        mustChangePassword: false,
+                                        forcePasswordChange: false 
+                                    });
                         } catch (err) {
-                            console.warn("[header.js] could not clear mustChangePassword:", err);
+                            console.warn("[header.js] could not clear password flags:", err);
                         }
                     }
 
