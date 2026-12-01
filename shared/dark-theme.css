@@ -2660,3 +2660,13 @@ html[data-theme="dark"] .employee-you-badge {
   background: #c4b5fd;
   color: #17172a;
 }
+
+/* ---------- Presence dots (dark mode) ---------- */
+html[data-theme="dark"] .employee-presence-dot {
+  background: #4a4a68;
+  border-color: #1c1c30;
+}
+html[data-theme="dark"] .employee-presence-dot.is-online {
+  background: #22c55e;
+  border-color: #1c1c30;
+}
