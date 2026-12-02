@@ -2670,3 +2670,156 @@ html[data-theme="dark"] .employee-presence-dot.is-online {
   background: #22c55e;
   border-color: #1c1c30;
 }
+
+/* ============================================================
+   DARK MODE — HEADER SETTINGS MENU & SIGN OUT BUTTON
+   ============================================================ */
+html[data-theme="dark"] .settings-user {
+    border-bottom-color: #26263f;
+}
+html[data-theme="dark"] .settings-user:hover {
+    background: rgba(167, 139, 250, .12);
+}
+html[data-theme="dark"] .settings-user-meta strong {
+    color: #ece9ff;
+}
+html[data-theme="dark"] .settings-user-meta small {
+    color: #8b8ba8;
+}
+
+/* The Sign Out Button */
+html[data-theme="dark"] #signOutBtn {
+    color: #b8b8d4;
+    border-top-color: #26263f;
+}
+html[data-theme="dark"] #signOutBtn:hover {
+    background: rgba(248, 113, 113, .1);
+    color: #ff9ea1;
+    box-shadow: inset 2px 0 0 #ff9ea1;
+}
+
+
+/* ============================================================
+   DARK MODE — USER PROFILE MODAL
+   ============================================================ */
+html[data-theme="dark"] .profile-modal-backdrop {
+    background: rgba(0, 0, 0, .68);
+}
+
+html[data-theme="dark"] .profile-modal-card {
+    background: #1c1c30;
+    border-color: #2c2c47;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 4px 20px rgba(0, 0, 0, .4);
+}
+
+html[data-theme="dark"] .profile-modal-close {
+    color: #8b8ba8;
+}
+html[data-theme="dark"] .profile-modal-close:hover {
+    background: #26263f;
+    color: #c4b5fd;
+}
+
+/* Left Side Panel */
+html[data-theme="dark"] .profile-modal-side {
+    background:
+        radial-gradient(circle at 30% 0%, rgba(139, 92, 246, .15), transparent 60%),
+        linear-gradient(180deg, #17172a 0%, #1a1a30 100%);
+    border-right-color: #26263f;
+}
+
+html[data-theme="dark"] .profile-modal-avatar {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .4);
+}
+
+html[data-theme="dark"] .profile-modal-name {
+    color: #ece9ff;
+}
+
+html[data-theme="dark"] .profile-modal-badge {
+    background: rgba(167, 139, 250, .14);
+    color: #c4b5fd;
+    border-color: rgba(167, 139, 250, .32);
+}
+
+html[data-theme="dark"] .profile-modal-badge.role {
+    background: #26263f;
+    color: #b8b8d4;
+    border-color: #2f2f4a;
+}
+
+html[data-theme="dark"] .profile-modal-badge.role.is-admin {
+    background: rgba(255, 159, 77, .14);
+    color: #ffb26e;
+    border-color: rgba(255, 159, 77, .32);
+}
+
+/* Right Side Panel */
+html[data-theme="dark"] .profile-modal-main {
+    background: #1c1c30;
+}
+
+html[data-theme="dark"] .profile-modal-heading {
+    border-bottom-color: #26263f;
+}
+html[data-theme="dark"] .profile-modal-heading h3 {
+    color: #ece9ff;
+}
+html[data-theme="dark"] .profile-modal-heading p {
+    color: #8b8ba8;
+}
+
+html[data-theme="dark"] .profile-field-label {
+    color: #b8b8d4;
+}
+
+html[data-theme="dark"] .profile-field-static {
+    background: #15152a;
+    border-color: #2c2c47;
+    color: #e7e7f2;
+}
+html[data-theme="dark"] .profile-field-static.is-empty {
+    color: #7a7a94;
+}
+
+/* Queue Assignments */
+html[data-theme="dark"] .profile-queues {
+    background: #20203a;
+    border-color: #26263f;
+}
+html[data-theme="dark"] .profile-queues-heading {
+    color: #8b8ba8;
+}
+html[data-theme="dark"] .profile-queue-row.current {
+    background: rgba(139, 92, 246, .14);
+}
+html[data-theme="dark"] .profile-queue-label {
+    color: #8b8ba8;
+}
+html[data-theme="dark"] .profile-queue-row.current .profile-queue-label {
+    color: #c4b5fd;
+}
+html[data-theme="dark"] .profile-queue-value {
+    color: #d0d0e4;
+}
+html[data-theme="dark"] .profile-queue-row.current .profile-queue-value {
+    color: #d4c5ff;
+}
+html[data-theme="dark"] .profile-queue-value.is-empty {
+    color: #7a7a94;
+}
+
+/* Footer Action Button */
+html[data-theme="dark"] .profile-modal-actions {
+    border-top-color: #26263f;
+}
+html[data-theme="dark"] .profile-modal-btn.primary {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    border-color: #7c3aed;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(124, 58, 237, .35);
+}
+html[data-theme="dark"] .profile-modal-btn.primary:hover {
+    box-shadow: 0 12px 26px rgba(124, 58, 237, .45);
+}
