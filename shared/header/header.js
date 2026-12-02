@@ -23,8 +23,6 @@
     const AUTH_CHANNEL_NAME     = "bdtools:auth";
 
     const USER_LOOKUP_COLLECTIONS = [
-        { name: "employees",      fields: ["uid", "email"] },
-        { name: "users",          fields: ["uid", "email"] },
         { name: "approved_users", fields: ["uid", "email"] }
     ];
 
