@@ -1351,7 +1351,7 @@
 
                     await authUser.updatePassword(newPassword);
 
-                    // Clear BOTH flags so it works forever
+                    // Clear the Firestore flag so future logins skip this modal.
                     const db = firestore();
                     if (db && currentUser && currentUser._source && currentUser.id) {
                         try {
