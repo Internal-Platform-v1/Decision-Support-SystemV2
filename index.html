@@ -128,21 +128,27 @@
             aria-label="View latest updates"
             aria-haspopup="true"
             aria-expanded="false">
-        <span class="fxf-updates-icon" aria-hidden="true">
-            <i class="fa-solid fa-bullhorn"></i>
-        </span>
+        <img class="fxf-updates-logo"
+             src="assets/images/update-logo.webp"
+             alt=""
+             aria-hidden="true" />
         <span class="fxf-updates-badge" id="fxfUpdatesBadge" hidden>0</span>
     </button>
 
     <div class="fxf-updates-panel" id="fxfUpdatesPanel" role="dialog" aria-label="Latest updates">
         <div class="fxf-updates-panel-inner">
-            <div class="fxf-updates-list" id="fxfUpdatesList">
+            <!-- one announcement at a time, top → bottom ticker -->
+            <div class="fxf-updates-ticker" id="fxfUpdatesTicker" aria-live="polite">
                 <div class="fxf-updates-empty">Loading updates…</div>
             </div>
-            <button type="button" class="fxf-view-all-btn" id="fxfViewAllBtn">
-                <span>View All Updates</span>
-                <span class="fxf-view-all-arrow" aria-hidden="true">→</span>
-            </button>
+
+            <div class="fxf-updates-footer">
+                <div class="fxf-updates-dots" id="fxfUpdatesDots" aria-hidden="true"></div>
+                <button type="button" class="fxf-view-all-btn" id="fxfViewAllBtn">
+                    <span>View All Updates</span>
+                    <span class="fxf-view-all-arrow" aria-hidden="true">→</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
