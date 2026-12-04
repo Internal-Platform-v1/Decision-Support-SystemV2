@@ -784,8 +784,7 @@ button { cursor: pointer; }
    Announcements auto-cycle: each new one slides in from the
    LEFT, the outgoing one exits to the RIGHT (TV-news flash).
    Card is fully transparent, no shadow, no border.
-   Horizontal layout: [icon] Title • Description … Time ›
-   Title always shows in full — the description shrinks first.
+   Horizontal layout: [icon] Title • Description
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
@@ -856,7 +855,7 @@ button { cursor: pointer; }
     position: absolute;
     top: 50%;
     left: 0;
-    width: min(720px, calc(100vw - 70px));   /* wider — room for full title */
+    width: min(720px, calc(100vw - 70px));
     transform: translateY(-50%);
     z-index: 2;
 }
@@ -926,7 +925,7 @@ button { cursor: pointer; }
 .fxf-update-slide-icon.category-issues    { background: rgba(200, 30, 58, .13);  color: #c81e3a; }
 .fxf-update-slide-icon.category-guides    { background: rgba(62, 147, 70, .14);  color: #3e9346; }
 
-/* ---------- body — horizontal: title • desc … time ---------- */
+/* ---------- body — horizontal: title • description ---------- */
 .fxf-update-slide-body {
     flex: 1 1 auto;
     min-width: 0;
@@ -936,8 +935,7 @@ button { cursor: pointer; }
     overflow: hidden;
 }
 
-/* title — takes its natural width, only ellipsizes if it truly
-   doesn't fit inside the pill (very long titles) */
+/* title — natural width, shrinks only if the pill truly can't fit it */
 .fxf-update-slide-title {
     flex: 0 1 auto;
     min-width: 0;
@@ -972,27 +970,6 @@ button { cursor: pointer; }
     height: 3px;
     border-radius: 50%;
     background: #b8b9cd;
-}
-
-/* time — stays on the far right */
-.fxf-update-slide-time {
-    flex: 0 0 auto;
-    font-size: 8.5px;
-    color: #6d6e91;
-    white-space: nowrap;
-}
-
-/* chevron */
-.fxf-update-slide-chevron {
-    flex: 0 0 auto;
-    font-size: 15px;
-    color: #6b20cf;
-    opacity: .55;
-    transition: transform .2s ease;
-}
-.fxf-update-slide:hover .fxf-update-slide-chevron {
-    transform: translateX(3px);
-    opacity: 1;
 }
 
 /* ---------- empty state ---------- */
