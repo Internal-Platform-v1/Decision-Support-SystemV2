@@ -783,10 +783,9 @@ button { cursor: pointer; }
    Icon + pill are ALWAYS visible (no hover to open).
    Announcements auto-cycle: each new one slides in from the
    LEFT, the outgoing one exits to the RIGHT (TV-news flash).
-   Card is fully transparent, no shadow, no border.
+   Fully transparent — visibility comes from typography,
+   text-shadow halos, and a glow flash on each new slide.
    Horizontal layout: [icon] Title • Description
-   Pill width is capped so it ends at the horizontal center
-   of the page → long descriptions truncate at the centerline.
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
@@ -857,7 +856,7 @@ button { cursor: pointer; }
     position: absolute;
     top: 50%;
     left: 0;
-    width: min(45vw, 570px);    /* ends at / just before horizontal center */
+    width: min(45vw, 570px);
     transform: translateY(-50%);
     z-index: 2;
 }
@@ -882,7 +881,7 @@ button { cursor: pointer; }
     min-width: 0;
     align-self: stretch;
     overflow: hidden;
-    margin-left: 50px;          /* clears the icon */
+    margin-left: 50px;
 }
 
 /* ---------- one announcement ---------- */
@@ -901,7 +900,6 @@ button { cursor: pointer; }
     text-align: left;
     cursor: pointer;
 
-    /* parked off-screen LEFT */
     opacity: 0;
     transform: translateX(-110%);
     transition: transform .6s cubic-bezier(.22, 1, .36, 1),
@@ -910,22 +908,23 @@ button { cursor: pointer; }
 .fxf-update-slide.is-active  { opacity: 1; transform: translateX(0);    z-index: 2; }
 .fxf-update-slide.is-leaving { opacity: 0; transform: translateX(110%); z-index: 1; }
 
-/* ---------- category chip ---------- */
+/* ---------- category chip — slightly bigger + soft shadow ---------- */
 .fxf-update-slide-icon {
-    flex: 0 0 26px;
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
     display: grid;
     place-items: center;
     background: rgba(107, 32, 207, .12);
     color: #6b20cf;
-    font-size: 11px;
+    font-size: 12px;
+    box-shadow: 0 2px 6px rgba(107, 32, 207, .15);
 }
-.fxf-update-slide-icon.category-whats_new { background: rgba(74, 86, 214, .14);  color: #4a56d6; }
-.fxf-update-slide-icon.category-reminders { background: rgba(217, 153, 23, .16); color: #c98a12; }
-.fxf-update-slide-icon.category-issues    { background: rgba(200, 30, 58, .13);  color: #c81e3a; }
-.fxf-update-slide-icon.category-guides    { background: rgba(62, 147, 70, .14);  color: #3e9346; }
+.fxf-update-slide-icon.category-whats_new { background: rgba(74, 86, 214, .14);  color: #4a56d6; box-shadow: 0 2px 6px rgba(74, 86, 214, .15); }
+.fxf-update-slide-icon.category-reminders { background: rgba(217, 153, 23, .18); color: #c98a12; box-shadow: 0 2px 6px rgba(217, 153, 23, .15); }
+.fxf-update-slide-icon.category-issues    { background: rgba(200, 30, 58, .14);  color: #c81e3a; box-shadow: 0 2px 6px rgba(200, 30, 58, .15); }
+.fxf-update-slide-icon.category-guides    { background: rgba(62, 147, 70, .15);  color: #3e9346; box-shadow: 0 2px 6px rgba(62, 147, 70, .15); }
 
 /* ---------- body — horizontal: title • description ---------- */
 .fxf-update-slide-body {
@@ -937,21 +936,47 @@ button { cursor: pointer; }
     overflow: hidden;
 }
 
-/* title — natural width */
+/* title — bigger, bolder, halo for contrast over the hero art */
 .fxf-update-slide-title {
     flex: 0 1 auto;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12.5px;
+    font-weight: 800;
     line-height: 1.3;
+    letter-spacing: -.1px;
     color: #17174b;
+    text-shadow:
+        0 1px 2px rgba(255, 255, 255, .95),
+        0 0 8px rgba(255, 255, 255, .7);
 }
 
-/* description — flexible, truncates at the pill's right edge
-   (= page center, thanks to the panel width cap above) */
+/* glow flash — plays every time a new slide becomes active */
+.fxf-update-slide.is-active .fxf-update-slide-title {
+    animation: fxfTitleFlash 1.1s ease-out;
+}
+@keyframes fxfTitleFlash {
+    0% {
+        text-shadow:
+            0 0 14px rgba(107, 32, 207, .9),
+            0 0 4px  rgba(107, 32, 207, .45),
+            0 1px 2px rgba(255, 255, 255, .95);
+    }
+    60% {
+        text-shadow:
+            0 0 8px  rgba(107, 32, 207, .45),
+            0 1px 2px rgba(255, 255, 255, .95);
+    }
+    100% {
+        text-shadow:
+            0 1px 2px rgba(255, 255, 255, .95),
+            0 0 8px  rgba(255, 255, 255, .7);
+    }
+}
+
+/* description — darker so it doesn't look disabled, still secondary */
 .fxf-update-slide-desc {
     position: relative;
     flex: 1 1 0;
@@ -960,8 +985,9 @@ button { cursor: pointer; }
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 10px;
-    color: #6d6e91;
+    font-size: 10.5px;
+    color: #4a4c6b;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .9);
 }
 .fxf-update-slide-desc::before {
     content: "";
@@ -972,7 +998,7 @@ button { cursor: pointer; }
     width: 3px;
     height: 3px;
     border-radius: 50%;
-    background: #b8b9cd;
+    background: #8b8ca6;
 }
 
 /* ---------- empty state ---------- */
@@ -1000,7 +1026,9 @@ button { cursor: pointer; }
     .fxf-updates-widget.has-updates .fxf-updates-badge {
         animation: none !important;
     }
-    .fxf-update-slide {
+    .fxf-update-slide,
+    .fxf-update-slide.is-active .fxf-update-slide-title {
+        animation: none !important;
         transition-duration: .01ms !important;
     }
 }
