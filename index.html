@@ -116,41 +116,33 @@
                 </div>
 
 
-    <!-- ============================================
-     FxF UPDATES WIDGET
-     Hover → preview. Click → fxf-updates.html.
-     Animates when there are unread updates.
+   <!-- ============================================
+     FxF UPDATES — top-left of hero, aligned with Quick Access
+     Hover icon → panel slides out. Each update slides up.
+     Click icon or "View All Updates" → fxf-updates.html
      ============================================ -->
 <div class="fxf-updates-widget" id="fxfUpdatesWidget">
-    <button class="fxf-updates-btn"
+    <button class="fxf-updates-trigger"
             id="fxfUpdatesBtn"
             type="button"
             aria-label="View latest updates"
             aria-haspopup="true"
             aria-expanded="false">
         <span class="fxf-updates-icon" aria-hidden="true">
-            <i class="fa-solid fa-bell"></i>
+            <i class="fa-solid fa-bullhorn"></i>
         </span>
         <span class="fxf-updates-badge" id="fxfUpdatesBadge" hidden>0</span>
     </button>
 
     <div class="fxf-updates-panel" id="fxfUpdatesPanel" role="dialog" aria-label="Latest updates">
         <div class="fxf-updates-panel-inner">
-            <div class="fxf-updates-panel-header">
-                <div>
-                    <strong>Latest Updates</strong>
-                    <small id="fxfUpdatesCount">Checking for updates…</small>
-                </div>
-                <span class="fxf-updates-arrow" aria-hidden="true">→</span>
-            </div>
-
             <div class="fxf-updates-list" id="fxfUpdatesList">
                 <div class="fxf-updates-empty">Loading updates…</div>
             </div>
-
-            <div class="fxf-updates-panel-footer">
-                Click to view all updates
-            </div>
+            <button type="button" class="fxf-view-all-btn" id="fxfViewAllBtn">
+                <span>View All Updates</span>
+                <span class="fxf-view-all-arrow" aria-hidden="true">→</span>
+            </button>
         </div>
     </div>
 </div>
