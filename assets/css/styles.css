@@ -780,10 +780,11 @@ button { cursor: pointer; }
 
 /* ============================================================
    FxF UPDATES WIDGET — always-on news ticker
-   Icon + glass pill are ALWAYS visible. Announcements cycle
-   automatically: each new one slides in from the LEFT, the
-   outgoing one exits to the RIGHT (TV-news "flashing" motion).
-   No hover, no open/close.
+   Icon + pill are ALWAYS visible (no hover to open).
+   Announcements auto-cycle: each new one slides in from the
+   LEFT, the outgoing one exits to the RIGHT (TV-news flash).
+   Card is fully transparent, no shadow, no border.
+   Horizontal layout: [icon] Title • Description … Time ›
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
@@ -849,12 +850,12 @@ button { cursor: pointer; }
     50%      { transform: scale(1.18); box-shadow: 0 3px 10px rgba(255, 76, 32, .55); }
 }
 
-/* ---------- the pill: always on, no shadow ---------- */
+/* ---------- the pill — always on, fully transparent ---------- */
 .fxf-updates-panel {
     position: absolute;
     top: 50%;
     left: 0;
-    width: min(330px, calc(100vw - 70px));
+    width: min(560px, calc(100vw - 70px));
     transform: translateY(-50%);
     z-index: 2;
 }
@@ -870,6 +871,7 @@ button { cursor: pointer; }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border: 0;
+    box-shadow: none;
 }
 
 .fxf-updates-ticker {
@@ -906,6 +908,7 @@ button { cursor: pointer; }
 .fxf-update-slide.is-active  { opacity: 1; transform: translateX(0);    z-index: 2; }
 .fxf-update-slide.is-leaving { opacity: 0; transform: translateX(110%); z-index: 1; }
 
+/* ---------- category chip ---------- */
 .fxf-update-slide-icon {
     flex: 0 0 26px;
     width: 26px;
@@ -922,29 +925,62 @@ button { cursor: pointer; }
 .fxf-update-slide-icon.category-issues    { background: rgba(200, 30, 58, .13);  color: #c81e3a; }
 .fxf-update-slide-icon.category-guides    { background: rgba(62, 147, 70, .14);  color: #3e9346; }
 
+/* ---------- body — horizontal: title • desc … time ---------- */
 .fxf-update-slide-body {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-.fxf-update-slide-title {
-   text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    align-items: center;
+    gap: 10px;
     overflow: hidden;
+}
+
+/* title — capped width, single-line ellipsis */
+.fxf-update-slide-title {
+    flex: 0 1 auto;
+    max-width: 45%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 11px;
     font-weight: 700;
     line-height: 1.3;
     color: #17174b;
 }
-.fxf-update-slide-time {
-   text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
-    font-size: 8.5px;
+
+/* description — takes the remaining space */
+.fxf-update-slide-desc {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 10px;
     color: #6d6e91;
 }
+.fxf-update-slide-desc::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #b8b9cd;
+}
+
+/* time — stays on the far right */
+.fxf-update-slide-time {
+    flex: 0 0 auto;
+    font-size: 8.5px;
+    color: #6d6e91;
+    white-space: nowrap;
+}
+
+/* chevron */
 .fxf-update-slide-chevron {
     flex: 0 0 auto;
     font-size: 15px;
