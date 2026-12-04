@@ -787,7 +787,7 @@ button { cursor: pointer; }
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
-    top: 14px;
+    top: 12px;
     left: 4.6%;          /* nudged slightly further left */
     z-index: 20;
 }
