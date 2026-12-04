@@ -779,119 +779,111 @@ button { cursor: pointer; }
 }
 
 /* ============================================================
-   HERO — allow the updates panel to overflow
-   (hero-art is display:none, so nothing else escapes)
+   HERO — let the hover panel escape
+   (hero-art is display:none, nothing else depends on clipping)
    ============================================================ */
 .hero { overflow: visible; }
 
 /* ============================================================
    FxF UPDATES WIDGET
+   Top-left of hero, aligned with Quick Access (5.6%)
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
-    top: 24px;
-    right: 6.5%;
+    top: 14px;
+    left: 5.6%;
     z-index: 20;
 }
 
-/* ---- trigger button ---- */
-.fxf-updates-btn {
+/* ---- trigger — bare icon, no border, transparent ---- */
+.fxf-updates-trigger {
     position: relative;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: 1px solid #e4ddf2;
-    background: #fff;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    padding: 0;
     color: #6b20cf;
+    cursor: pointer;
     display: grid;
     place-items: center;
-    cursor: pointer;
-    box-shadow: 0 3px 12px rgba(75, 45, 153, 0.08);
-    transition: transform .2s ease, box-shadow .2s ease,
-                color .2s ease, border-color .2s ease;
+    border-radius: 50%;
+    transition: color .2s ease, transform .2s ease, background .2s ease;
 }
-.fxf-updates-btn:hover,
-.fxf-updates-btn[aria-expanded="true"] {
+.fxf-updates-trigger:hover,
+.fxf-updates-trigger:focus-visible,
+.fxf-updates-trigger[aria-expanded="true"] {
     color: #4d148c;
-    border-color: #d4c6f0;
-    box-shadow: 0 6px 18px rgba(75, 45, 153, 0.14);
-    transform: translateY(-1px);
+    background: rgba(107, 37, 223, 0.07);
+    transform: scale(1.05);
+    outline: none;
 }
 .fxf-updates-icon {
     display: grid;
     place-items: center;
-    font-size: 16px;
+    font-size: 19px;
     line-height: 1;
+    transform-origin: 50% 25%;
 }
 
 /* ---- badge ---- */
 .fxf-updates-badge {
     position: absolute;
-    top: -2px;
-    right: -2px;
-    min-width: 16px;
-    height: 16px;
+    top: 2px;
+    right: 2px;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
     border-radius: 999px;
     background: #ff4c20;
     color: #fff;
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 800;
     display: grid;
     place-items: center;
-    border: 2px solid #fff;
-    box-shadow: 0 2px 6px rgba(255, 76, 32, 0.35);
+    border: 2px solid #f8f7ff;
+    box-shadow: 0 2px 6px rgba(255, 76, 32, .35);
 }
 .fxf-updates-badge[hidden] { display: none !important; }
 
-/* ---- animation while unread updates exist ---- */
-.fxf-updates-widget.has-updates .fxf-updates-icon i {
-    animation: fxfUpdatesRing 2.4s ease-in-out infinite;
-    transform-origin: 50% 10%;
+/* ---- "move" animation when unread updates exist ---- */
+.fxf-updates-widget.has-updates .fxf-updates-icon {
+    animation: fxfUpdatesRing 2.6s cubic-bezier(.36, .07, .19, .97) infinite;
 }
 @keyframes fxfUpdatesRing {
-    0%, 70%, 100% { transform: rotate(0deg); }
-    75% { transform: rotate(-12deg); }
-    80% { transform: rotate(10deg); }
-    85% { transform: rotate(-8deg); }
-    90% { transform: rotate(6deg); }
-    95% { transform: rotate(-3deg); }
+    0%, 68%, 100% { transform: rotate(0); }
+    72% { transform: rotate(-14deg); }
+    76% { transform: rotate(12deg); }
+    80% { transform: rotate(-9deg); }
+    84% { transform: rotate(6deg); }
+    88% { transform: rotate(-3deg); }
+    92% { transform: rotate(1deg); }
+}
+.fxf-updates-widget.has-updates .fxf-updates-badge {
+    animation: fxfUpdatesBadgePulse 1.8s ease-in-out infinite;
+}
+@keyframes fxfUpdatesBadgePulse {
+    0%, 100% { transform: scale(1);   box-shadow: 0 2px 6px rgba(255, 76, 32, .35); }
+    50%      { transform: scale(1.18); box-shadow: 0 3px 10px rgba(255, 76, 32, .55); }
 }
 
-.fxf-updates-widget.has-updates .fxf-updates-btn::before {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(107, 37, 223, 0.22), transparent 70%);
-    animation: fxfUpdatesPulse 2.4s ease-in-out infinite;
-    pointer-events: none;
-    z-index: -1;
-}
-@keyframes fxfUpdatesPulse {
-    0%, 100% { transform: scale(0.9); opacity: 0; }
-    50%      { transform: scale(1.15); opacity: 1; }
-}
-
-/* ---- hover panel ---- */
-/* padding-top creates a visual gap without a real empty gap,
-   so mouseleave never fires between button and panel */
+/* ---- hover panel — positioned to the RIGHT of the icon ---- */
 .fxf-updates-panel {
     position: absolute;
-    top: 100%;
-    right: 0;
-    width: 340px;
-    padding-top: 10px;
+    top: 0;
+    left: 100%;
+    margin-left: 12px;
+    width: 360px;
+    /* horizontal reveal (wipe from left → right) */
+    clip-path: inset(0 100% 0 0);
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-    transform-origin: top right;
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 50;
+    transition: clip-path .42s cubic-bezier(.22, 1, .36, 1),
+                opacity .22s ease;
 }
 .fxf-updates-widget.open .fxf-updates-panel {
+    clip-path: inset(0 0 0 0);
     opacity: 1;
-    transform: translateY(0) scale(1);
     pointer-events: auto;
 }
 
@@ -901,36 +893,12 @@ button { cursor: pointer; }
     border-radius: 12px;
     box-shadow: 0 16px 40px rgba(31, 25, 87, 0.14);
     overflow: hidden;
-}
-
-.fxf-updates-panel-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid #f0f0f5;
-    background: #fbfbfe;
-}
-.fxf-updates-panel-header strong {
-    display: block;
-    font-size: 12px;
-    font-weight: 800;
-    color: #17174b;
-}
-.fxf-updates-panel-header small {
-    display: block;
-    font-size: 9px;
-    color: #8c8da7;
-    margin-top: 1px;
-}
-.fxf-updates-arrow {
-    color: #6b20cf;
-    font-size: 14px;
-    font-weight: 700;
+    flex-direction: column;
 }
 
 .fxf-updates-list {
-    max-height: 300px;
+    max-height: 280px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -941,10 +909,11 @@ button { cursor: pointer; }
     border-radius: 999px;
 }
 
+/* ---- each update row ---- */
 .fxf-update-item {
     display: flex;
     gap: 10px;
-    padding: 11px 16px;
+    padding: 11px 14px;
     border: 0;
     border-bottom: 1px solid #f2f1f8;
     background: transparent;
@@ -953,10 +922,29 @@ button { cursor: pointer; }
     width: 100%;
     font: inherit;
     color: inherit;
-    transition: background 0.15s ease;
+    transition: background .15s ease;
+
+    /* slide-up-from-below state */
+    opacity: 0;
+    transform: translateY(18px);
 }
-.fxf-update-item:hover { background: #f7f3ff; }
 .fxf-update-item:last-child { border-bottom: 0; }
+.fxf-update-item:hover { background: #f7f3ff; }
+
+/* triggered when panel opens — items slide up, staggered */
+.fxf-updates-widget.open .fxf-update-item {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity .3s ease,
+                transform .42s cubic-bezier(.22, 1, .36, 1),
+                background .15s ease;
+}
+.fxf-updates-widget.open .fxf-update-item:nth-child(1) { transition-delay: .10s, .10s, 0s; }
+.fxf-updates-widget.open .fxf-update-item:nth-child(2) { transition-delay: .16s, .16s, 0s; }
+.fxf-updates-widget.open .fxf-update-item:nth-child(3) { transition-delay: .22s, .22s, 0s; }
+.fxf-updates-widget.open .fxf-update-item:nth-child(4) { transition-delay: .28s, .28s, 0s; }
+.fxf-updates-widget.open .fxf-update-item:nth-child(5) { transition-delay: .34s, .34s, 0s; }
+.fxf-updates-widget.open .fxf-update-item:nth-child(n+6) { transition-delay: .38s, .38s, 0s; }
 
 .fxf-update-item-icon {
     flex: 0 0 28px;
@@ -974,16 +962,13 @@ button { cursor: pointer; }
 .fxf-update-item-icon.category-issues     { background: #fdeef1; color: #c81e3a; }
 .fxf-update-item-icon.category-guides     { background: #e8f7e7; color: #3e9346; }
 
-.fxf-update-item-body {
-    flex: 1;
-    min-width: 0;
-}
+.fxf-update-item-body { flex: 1; min-width: 0; }
 .fxf-update-item-title {
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #17174b;
     line-height: 1.35;
@@ -994,9 +979,9 @@ button { cursor: pointer; }
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font-size: 9px;
+    font-size: 9.5px;
     color: #6d6e91;
-    line-height: 1.35;
+    line-height: 1.4;
 }
 .fxf-update-item-time {
     display: block;
@@ -1005,14 +990,33 @@ button { cursor: pointer; }
     margin-top: 3px;
 }
 
-.fxf-updates-panel-footer {
-    padding: 9px 16px;
+/* ---- View All button ---- */
+.fxf-view-all-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
     border-top: 1px solid #f0f0f5;
-    background: #fbfbfe;
-    font-size: 9px;
+    background: #faf8ff;
     color: #6b20cf;
-    text-align: center;
-    font-weight: 600;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s ease, color .15s ease;
+}
+.fxf-view-all-btn:hover {
+    background: #f0e9ff;
+    color: #4d148c;
+}
+.fxf-view-all-arrow {
+    transition: transform .2s ease;
+}
+.fxf-view-all-btn:hover .fxf-view-all-arrow {
+    transform: translateX(3px);
 }
 
 .fxf-updates-empty {
@@ -1025,17 +1029,21 @@ button { cursor: pointer; }
 
 /* ---- responsive ---- */
 @media (max-width: 700px) {
-    .fxf-updates-widget { top: 16px; right: 4%; }
-    .fxf-updates-panel  { width: 290px; }
+    .fxf-updates-widget { top: 10px; left: 5%; }
+    .fxf-updates-panel  { width: min(320px, calc(100vw - 80px)); }
 }
 @media (max-width: 450px) {
-    .fxf-updates-panel  { width: calc(100vw - 32px); }
+    .fxf-updates-panel  { width: calc(100vw - 60px); }
 }
 
 /* ---- reduced motion ---- */
 @media (prefers-reduced-motion: reduce) {
-    .fxf-updates-widget.has-updates .fxf-updates-icon i,
-    .fxf-updates-widget.has-updates .fxf-updates-btn::before {
+    .fxf-updates-widget.has-updates .fxf-updates-icon,
+    .fxf-updates-widget.has-updates .fxf-updates-badge {
         animation: none !important;
+    }
+    .fxf-updates-panel,
+    .fxf-update-item {
+        transition-duration: .01ms !important;
     }
 }
