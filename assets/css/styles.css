@@ -862,7 +862,7 @@ button { cursor: pointer; }
 }
 
 .fxf-updates-panel-inner {
-    height: 54px;
+    height: 44px;
     display: flex;
     align-items: center;
     overflow: hidden;
