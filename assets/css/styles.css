@@ -785,6 +785,7 @@ button { cursor: pointer; }
    LEFT, the outgoing one exits to the RIGHT (TV-news flash).
    Card is fully transparent, no shadow, no border.
    Horizontal layout: [icon] Title • Description … Time ›
+   Title always shows in full — the description shrinks first.
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
@@ -855,7 +856,7 @@ button { cursor: pointer; }
     position: absolute;
     top: 50%;
     left: 0;
-    width: min(560px, calc(100vw - 70px));
+    width: min(720px, calc(100vw - 70px));   /* wider — room for full title */
     transform: translateY(-50%);
     z-index: 2;
 }
@@ -935,10 +936,11 @@ button { cursor: pointer; }
     overflow: hidden;
 }
 
-/* title — capped width, single-line ellipsis */
+/* title — takes its natural width, only ellipsizes if it truly
+   doesn't fit inside the pill (very long titles) */
 .fxf-update-slide-title {
     flex: 0 1 auto;
-    max-width: 45%;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -948,10 +950,10 @@ button { cursor: pointer; }
     color: #17174b;
 }
 
-/* description — takes the remaining space */
+/* description — flexible, shrinks first to give the title room */
 .fxf-update-slide-desc {
     position: relative;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     padding-left: 12px;
     white-space: nowrap;
