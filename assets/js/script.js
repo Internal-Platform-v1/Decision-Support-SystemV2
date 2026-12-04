@@ -551,22 +551,20 @@ window.addEventListener("storage", function (event) {
 
 /* ============================================================
    FxF UPDATES WIDGET
-   Image trigger → hover wipes a translucent card out to the right.
-   The card shows ONE announcement at a time and auto-rotates:
-   the incoming title slides down from the top, the outgoing one
-   drops down and out. Dots + "View All Updates" are always shown.
-   Shares the same data source + unread key as the header bell.
+   The icon stretches to the right on hover: a glass pill grows
+   out of it and shows ONE announcement at a time. The incoming
+   title slides down from the top, the outgoing one drops down
+   and out. Auto-rotates while open, pauses on card hover.
+   Shares the data source + unread key with the header bell.
    ============================================================ */
 (function () {
-    const widget = document.getElementById("fxfUpdatesWidget");
+    const widget  = document.getElementById("fxfUpdatesWidget");
     if (!widget) return;
 
     const btn     = document.getElementById("fxfUpdatesBtn");
     const panel   = document.getElementById("fxfUpdatesPanel");
     const ticker  = document.getElementById("fxfUpdatesTicker");
-    const dotsEl  = document.getElementById("fxfUpdatesDots");
     const badgeEl = document.getElementById("fxfUpdatesBadge");
-    const viewAll = document.getElementById("fxfViewAllBtn");
 
     const UPDATES_URL = "fxf-updates.html";
     const VIEWED_KEY  = "bd_viewed_announcements_v1";
@@ -686,7 +684,6 @@ window.addEventListener("storage", function (event) {
     function renderTicker() {
         if (!lastItems.length) {
             ticker.innerHTML = '<div class="fxf-updates-empty">No updates available right now.</div>';
-            dotsEl.innerHTML = "";
             updateBadge();
             return;
         }
@@ -710,23 +707,7 @@ window.addEventListener("storage", function (event) {
             );
         }).join("");
 
-        renderDots();
         updateBadge();
-    }
-
-    function renderDots() {
-        if (lastItems.length < 2) { dotsEl.innerHTML = ""; return; }
-        dotsEl.innerHTML = lastItems.map(function (_, i) {
-            return '<button type="button" class="fxf-dot' +
-                    (i === currentIndex ? ' is-active' : '') +
-                    '" data-dot="' + i + '" aria-label="Announcement ' + (i + 1) + '"></button>';
-        }).join("");
-    }
-
-    function syncDots() {
-        dotsEl.querySelectorAll(".fxf-dot").forEach(function (dot, i) {
-            dot.classList.toggle("is-active", i === currentIndex);
-        });
     }
 
     /* slide down → out, slide in → from the top */
@@ -754,7 +735,6 @@ window.addEventListener("storage", function (event) {
         if (incoming) incoming.classList.add("is-active");
 
         currentIndex = next;
-        syncDots();
     }
 
     /* ---------- auto-rotation ---------- */
@@ -814,7 +794,6 @@ window.addEventListener("storage", function (event) {
         }, function (err) {
             console.warn("[fxf-updates] snapshot failed:", err && (err.code || err.message));
             ticker.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
-            dotsEl.innerHTML = "";
             badgeEl.hidden = true;
             widget.classList.remove("has-updates");
         });
@@ -829,12 +808,11 @@ window.addEventListener("storage", function (event) {
     }
 
     /* ---------- events ---------- */
-    // icon hover → open, leaving the icon schedules a close
+    // icon hover → open ; leaving the icon schedules a close
     btn.addEventListener("mouseenter", openPanel);
     btn.addEventListener("mouseleave", scheduleClose);
 
-    // moving into the card keeps it open, and pauses the rotation so
-    // the reader can finish the announcement they're on
+    // moving into the pill keeps it open, and pauses the rotation
     panel.addEventListener("mouseenter", function () { cancelClose(); stopRotation(); });
     panel.addEventListener("mouseleave", function () { scheduleClose(); startRotation(); });
 
@@ -855,23 +833,6 @@ window.addEventListener("storage", function (event) {
     ticker.addEventListener("click", function (e) {
         const slide = e.target.closest(".fxf-update-slide");
         if (!slide) return;
-        e.preventDefault();
-        e.stopPropagation();
-        goToUpdates();
-    });
-
-    // dots → jump to that announcement, restart the timer
-    dotsEl.addEventListener("click", function (e) {
-        const dot = e.target.closest(".fxf-dot");
-        if (!dot) return;
-        e.preventDefault();
-        e.stopPropagation();
-        goToIndex(Number(dot.dataset.dot));
-        startRotation();
-    });
-
-    // view all
-    viewAll.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         goToUpdates();
