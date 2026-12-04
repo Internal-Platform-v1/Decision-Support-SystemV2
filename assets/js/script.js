@@ -554,7 +554,7 @@ window.addEventListener("storage", function (event) {
    Icon + transparent pill are ALWAYS visible (no hover to open).
    Announcements auto-cycle every ~3.8s:
      incoming slides in from the LEFT, outgoing exits to the RIGHT.
-   Each slide shows: [icon] Title • Description … Time ›
+   Each slide shows: [icon] Title • Description
    Clicking the icon or any announcement → fxf-updates.html.
    Hovering the pill pauses rotation; leaving resumes it.
    Shares the data source + unread key with the header bell.
@@ -627,18 +627,6 @@ window.addEventListener("storage", function (event) {
         const t = Date.parse(d.date || "");
         return isFinite(t) ? t : 0;
     }
-    function timeAgo(ms) {
-        if (!ms) return "Just now";
-        const diff = Date.now() - ms;
-        const m = Math.floor(diff / 60000);
-        if (m < 1)  return "Just now";
-        if (m < 60) return m + "m ago";
-        const h = Math.floor(m / 60);
-        if (h < 24) return h + "h ago";
-        const d = Math.floor(h / 24);
-        if (d < 7)  return d + "d ago";
-        return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    }
 
     function buildFromSnapshot(snap) {
         const seen = getSeen();
@@ -704,9 +692,7 @@ window.addEventListener("storage", function (event) {
                         (item.message
                             ? '<span class="fxf-update-slide-desc">' + esc(item.message) + '</span>'
                             : '') +
-                        '<span class="fxf-update-slide-time">' + esc(timeAgo(item.rawTime)) + '</span>' +
                     '</span>' +
-                    '<span class="fxf-update-slide-chevron" aria-hidden="true">›</span>' +
                 '</button>'
             );
         }).join("");
