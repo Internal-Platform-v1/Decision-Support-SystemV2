@@ -785,6 +785,8 @@ button { cursor: pointer; }
    LEFT, the outgoing one exits to the RIGHT (TV-news flash).
    Card is fully transparent, no shadow, no border.
    Horizontal layout: [icon] Title • Description
+   Pill width is capped so it ends at the horizontal center
+   of the page → long descriptions truncate at the centerline.
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
@@ -850,12 +852,12 @@ button { cursor: pointer; }
     50%      { transform: scale(1.18); box-shadow: 0 3px 10px rgba(255, 76, 32, .55); }
 }
 
-/* ---------- the pill — always on, fully transparent ---------- */
+/* ---------- the pill — width capped to end at page center ---------- */
 .fxf-updates-panel {
     position: absolute;
     top: 50%;
     left: 0;
-    width: min(720px, calc(100vw - 70px));
+    width: min(45vw, 570px);    /* ends at / just before horizontal center */
     transform: translateY(-50%);
     z-index: 2;
 }
@@ -935,7 +937,7 @@ button { cursor: pointer; }
     overflow: hidden;
 }
 
-/* title — natural width, shrinks only if the pill truly can't fit it */
+/* title — natural width */
 .fxf-update-slide-title {
     flex: 0 1 auto;
     min-width: 0;
@@ -948,7 +950,8 @@ button { cursor: pointer; }
     color: #17174b;
 }
 
-/* description — flexible, shrinks first to give the title room */
+/* description — flexible, truncates at the pill's right edge
+   (= page center, thanks to the panel width cap above) */
 .fxf-update-slide-desc {
     position: relative;
     flex: 1 1 0;
