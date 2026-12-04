@@ -862,11 +862,11 @@ button { cursor: pointer; }
 }
 
 .fxf-updates-panel-inner {
-    height: 54px;
+    height: 44px;
     display: flex;
     align-items: center;
     overflow: hidden;
-
+    transform: translateY(-5px);
     border-radius: 27px;
 
     /* Premium glass background */
