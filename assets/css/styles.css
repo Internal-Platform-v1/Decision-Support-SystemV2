@@ -777,3 +777,265 @@ button { cursor: pointer; }
 .panel .list::-webkit-scrollbar-thumb:hover {
     background: #c4bfd9;
 }
+
+/* ============================================================
+   HERO — allow the updates panel to overflow
+   (hero-art is display:none, so nothing else escapes)
+   ============================================================ */
+.hero { overflow: visible; }
+
+/* ============================================================
+   FxF UPDATES WIDGET
+   ============================================================ */
+.fxf-updates-widget {
+    position: absolute;
+    top: 24px;
+    right: 6.5%;
+    z-index: 20;
+}
+
+/* ---- trigger button ---- */
+.fxf-updates-btn {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid #e4ddf2;
+    background: #fff;
+    color: #6b20cf;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(75, 45, 153, 0.08);
+    transition: transform .2s ease, box-shadow .2s ease,
+                color .2s ease, border-color .2s ease;
+}
+.fxf-updates-btn:hover,
+.fxf-updates-btn[aria-expanded="true"] {
+    color: #4d148c;
+    border-color: #d4c6f0;
+    box-shadow: 0 6px 18px rgba(75, 45, 153, 0.14);
+    transform: translateY(-1px);
+}
+.fxf-updates-icon {
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* ---- badge ---- */
+.fxf-updates-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ff4c20;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(255, 76, 32, 0.35);
+}
+.fxf-updates-badge[hidden] { display: none !important; }
+
+/* ---- animation while unread updates exist ---- */
+.fxf-updates-widget.has-updates .fxf-updates-icon i {
+    animation: fxfUpdatesRing 2.4s ease-in-out infinite;
+    transform-origin: 50% 10%;
+}
+@keyframes fxfUpdatesRing {
+    0%, 70%, 100% { transform: rotate(0deg); }
+    75% { transform: rotate(-12deg); }
+    80% { transform: rotate(10deg); }
+    85% { transform: rotate(-8deg); }
+    90% { transform: rotate(6deg); }
+    95% { transform: rotate(-3deg); }
+}
+
+.fxf-updates-widget.has-updates .fxf-updates-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(107, 37, 223, 0.22), transparent 70%);
+    animation: fxfUpdatesPulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+    z-index: -1;
+}
+@keyframes fxfUpdatesPulse {
+    0%, 100% { transform: scale(0.9); opacity: 0; }
+    50%      { transform: scale(1.15); opacity: 1; }
+}
+
+/* ---- hover panel ---- */
+/* padding-top creates a visual gap without a real empty gap,
+   so mouseleave never fires between button and panel */
+.fxf-updates-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 340px;
+    padding-top: 10px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top right;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 50;
+}
+.fxf-updates-widget.open .fxf-updates-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.fxf-updates-panel-inner {
+    background: #fff;
+    border: 1px solid #e7e8f3;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(31, 25, 87, 0.14);
+    overflow: hidden;
+}
+
+.fxf-updates-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f5;
+    background: #fbfbfe;
+}
+.fxf-updates-panel-header strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #17174b;
+}
+.fxf-updates-panel-header small {
+    display: block;
+    font-size: 9px;
+    color: #8c8da7;
+    margin-top: 1px;
+}
+.fxf-updates-arrow {
+    color: #6b20cf;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.fxf-updates-list {
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.fxf-updates-list::-webkit-scrollbar { width: 5px; }
+.fxf-updates-list::-webkit-scrollbar-thumb {
+    background: #d9d5e6;
+    border-radius: 999px;
+}
+
+.fxf-update-item {
+    display: flex;
+    gap: 10px;
+    padding: 11px 16px;
+    border: 0;
+    border-bottom: 1px solid #f2f1f8;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    transition: background 0.15s ease;
+}
+.fxf-update-item:hover { background: #f7f3ff; }
+.fxf-update-item:last-child { border-bottom: 0; }
+
+.fxf-update-item-icon {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: #f1eaff;
+    color: #7131dc;
+    font-size: 12px;
+}
+.fxf-update-item-icon.category-whats_new { background: #eef0ff; color: #4a56d6; }
+.fxf-update-item-icon.category-reminders  { background: #fff6de; color: #d99917; }
+.fxf-update-item-icon.category-issues     { background: #fdeef1; color: #c81e3a; }
+.fxf-update-item-icon.category-guides     { background: #e8f7e7; color: #3e9346; }
+
+.fxf-update-item-body {
+    flex: 1;
+    min-width: 0;
+}
+.fxf-update-item-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 10px;
+    font-weight: 700;
+    color: #17174b;
+    line-height: 1.35;
+    margin-bottom: 2px;
+}
+.fxf-update-item-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 9px;
+    color: #6d6e91;
+    line-height: 1.35;
+}
+.fxf-update-item-time {
+    display: block;
+    font-size: 8px;
+    color: #a3a4b8;
+    margin-top: 3px;
+}
+
+.fxf-updates-panel-footer {
+    padding: 9px 16px;
+    border-top: 1px solid #f0f0f5;
+    background: #fbfbfe;
+    font-size: 9px;
+    color: #6b20cf;
+    text-align: center;
+    font-weight: 600;
+}
+
+.fxf-updates-empty {
+    padding: 22px 16px;
+    text-align: center;
+    font-size: 10px;
+    color: #8c8da7;
+    line-height: 1.5;
+}
+
+/* ---- responsive ---- */
+@media (max-width: 700px) {
+    .fxf-updates-widget { top: 16px; right: 4%; }
+    .fxf-updates-panel  { width: 290px; }
+}
+@media (max-width: 450px) {
+    .fxf-updates-panel  { width: calc(100vw - 32px); }
+}
+
+/* ---- reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+    .fxf-updates-widget.has-updates .fxf-updates-icon i,
+    .fxf-updates-widget.has-updates .fxf-updates-btn::before {
+        animation: none !important;
+    }
+}
