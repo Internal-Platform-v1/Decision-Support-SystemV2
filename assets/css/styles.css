@@ -779,16 +779,16 @@ button { cursor: pointer; }
 }
 
 /* ============================================================
-   FxF UPDATES WIDGET
-   Image trigger. On hover the icon itself appears to STRETCH to
-   the right: a glass pill grows out of the icon (left → right)
-   and cycles the latest announcement titles — each new one
-   slides down from the top, the old one drops down and out.
+   FxF UPDATES WIDGET — always-on news ticker
+   Icon + glass pill are ALWAYS visible. Announcements cycle
+   automatically: each new one slides in from the LEFT, the
+   outgoing one exits to the RIGHT (TV-news "flashing" motion).
+   No hover, no open/close.
    ============================================================ */
 .fxf-updates-widget {
     position: absolute;
-    top: 10px;
-    left: 4.6%;          /* nudged slightly further left */
+    top: 14px;
+    left: 4.6%;
     z-index: 20;
 }
 
@@ -808,22 +808,17 @@ button { cursor: pointer; }
     transition: transform .22s ease;
 }
 .fxf-updates-trigger:hover,
-.fxf-updates-trigger:focus-visible,
-.fxf-updates-trigger[aria-expanded="true"] {
+.fxf-updates-trigger:focus-visible {
     transform: scale(1.04);
     outline: none;
 }
 .fxf-updates-logo {
-    width: 36px;         /* was 30px */
+    width: 36px;
     height: 36px;
     display: block;
     object-fit: contain;
     pointer-events: none;
     filter: drop-shadow(0 3px 6px rgba(77, 20, 140, .22));
-    transition: filter .22s ease;
-}
-.fxf-updates-trigger:hover .fxf-updates-logo {
-    filter: drop-shadow(0 4px 10px rgba(77, 20, 140, .32));
 }
 
 /* ---------- unread badge ---------- */
@@ -846,14 +841,6 @@ button { cursor: pointer; }
 }
 .fxf-updates-badge[hidden] { display: none !important; }
 
-/* ---------- attention animation when unread ---------- */
-.fxf-updates-widget.has-updates .fxf-updates-logo {
-    animation: fxfLogoBob 2.4s ease-in-out infinite;
-}
-@keyframes fxfLogoBob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-3px); }
-}
 .fxf-updates-widget.has-updates .fxf-updates-badge {
     animation: fxfUpdatesBadgePulse 1.8s ease-in-out infinite;
 }
@@ -862,9 +849,7 @@ button { cursor: pointer; }
     50%      { transform: scale(1.18); box-shadow: 0 3px 10px rgba(255, 76, 32, .55); }
 }
 
-/* ---------- the pill grows OUT OF the icon (left → right) ----------
-   left: 0 lines the pill's left cap up with the icon, so the icon
-   reads as the pill's left end. The icon (z-index 3) stays on top. */
+/* ---------- the pill: always on, no shadow ---------- */
 .fxf-updates-panel {
     position: absolute;
     top: 50%;
@@ -872,40 +857,30 @@ button { cursor: pointer; }
     width: min(330px, calc(100vw - 70px));
     transform: translateY(-50%);
     z-index: 2;
-    clip-path: inset(0 100% 0 0);
-    opacity: 0;
-    pointer-events: none;
-    transition: clip-path .45s cubic-bezier(.22, 1, .36, 1),
-                opacity .22s ease;
-}
-.fxf-updates-widget.open .fxf-updates-panel {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-    pointer-events: auto;
 }
 
 .fxf-updates-panel-inner {
     height: 54px;
     display: flex;
     align-items: center;
-    padding-left: 50px;            /* clears the icon */
-    border-radius: 27px;           /* fully rounded pill */
-    background: rgba(255, 255, 255, .10);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(0px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, .72);
     overflow: hidden;
+    border-radius: 27px;
+    background: rgba(255, 255, 255, .62);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .72);
 }
 
-/* ---------- ticker viewport ---------- */
 .fxf-updates-ticker {
     position: relative;
     flex: 1 1 auto;
+    min-width: 0;
     align-self: stretch;
     overflow: hidden;
+    margin-left: 50px;          /* clears the icon */
 }
 
-/* one announcement — stacked, slides in from the top */
+/* ---------- one announcement ---------- */
 .fxf-update-slide {
     position: absolute;
     inset: 0;
@@ -921,15 +896,14 @@ button { cursor: pointer; }
     text-align: left;
     cursor: pointer;
 
+    /* parked off-screen LEFT */
     opacity: 0;
-    transform: translateY(-110%);
-    transition: transform .55s cubic-bezier(.22, 1, .36, 1),
-                opacity .35s ease,
-                background .15s ease;
+    transform: translateX(-110%);
+    transition: transform .6s cubic-bezier(.22, 1, .36, 1),
+                opacity .35s ease;
 }
-.fxf-update-slide.is-active  { opacity: 1; transform: translateY(0);    z-index: 2; }
-.fxf-update-slide.is-leaving { opacity: 0; transform: translateY(110%); z-index: 1; }
-.fxf-update-slide:hover      { background: rgba(107, 32, 207, .07); }
+.fxf-update-slide.is-active  { opacity: 1; transform: translateX(0);    z-index: 2; }
+.fxf-update-slide.is-leaving { opacity: 0; transform: translateX(110%); z-index: 1; }
 
 .fxf-update-slide-icon {
     flex: 0 0 26px;
@@ -1002,11 +976,9 @@ button { cursor: pointer; }
 
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .fxf-updates-widget.has-updates .fxf-updates-logo,
     .fxf-updates-widget.has-updates .fxf-updates-badge {
         animation: none !important;
     }
-    .fxf-updates-panel,
     .fxf-update-slide {
         transition-duration: .01ms !important;
     }
