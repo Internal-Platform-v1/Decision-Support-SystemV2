@@ -115,6 +115,46 @@
                     </div>
                 </div>
 
+
+    <!-- ============================================
+     FxF UPDATES WIDGET
+     Hover → preview. Click → fxf-updates.html.
+     Animates when there are unread updates.
+     ============================================ -->
+<div class="fxf-updates-widget" id="fxfUpdatesWidget">
+    <button class="fxf-updates-btn"
+            id="fxfUpdatesBtn"
+            type="button"
+            aria-label="View latest updates"
+            aria-haspopup="true"
+            aria-expanded="false">
+        <span class="fxf-updates-icon" aria-hidden="true">
+            <i class="fa-solid fa-bell"></i>
+        </span>
+        <span class="fxf-updates-badge" id="fxfUpdatesBadge" hidden>0</span>
+    </button>
+
+    <div class="fxf-updates-panel" id="fxfUpdatesPanel" role="dialog" aria-label="Latest updates">
+        <div class="fxf-updates-panel-inner">
+            <div class="fxf-updates-panel-header">
+                <div>
+                    <strong>Latest Updates</strong>
+                    <small id="fxfUpdatesCount">Checking for updates…</small>
+                </div>
+                <span class="fxf-updates-arrow" aria-hidden="true">→</span>
+            </div>
+
+            <div class="fxf-updates-list" id="fxfUpdatesList">
+                <div class="fxf-updates-empty">Loading updates…</div>
+            </div>
+
+            <div class="fxf-updates-panel-footer">
+                Click to view all updates
+            </div>
+        </div>
+    </div>
+</div>
+                
                 <!-- STATS — inside hero -->
                 <section class="stats-row">
                     <div class="stat-card">
