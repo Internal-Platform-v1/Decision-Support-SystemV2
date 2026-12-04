@@ -890,9 +890,9 @@ button { cursor: pointer; }
     align-items: center;
     padding-left: 50px;            /* clears the icon */
     border-radius: 27px;           /* fully rounded pill */
-    background: rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .10);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(0px) saturate(160%);
     border: 1px solid rgba(255, 255, 255, .72);
     box-shadow: 0 18px 44px rgba(31, 25, 87, .16);
     overflow: hidden;
