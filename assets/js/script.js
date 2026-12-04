@@ -548,3 +548,256 @@ window.addEventListener("storage", function (event) {
     renderLists();
   }
 });
+
+/* ============================================================
+   FxF UPDATES WIDGET
+   Same data source, published check, and unread-tracking key as
+   the header notification bell → badge counts stay in sync.
+   ============================================================ */
+(function () {
+    const widget = document.getElementById("fxfUpdatesWidget");
+    if (!widget) return;
+
+    const btn     = document.getElementById("fxfUpdatesBtn");
+    const listEl  = document.getElementById("fxfUpdatesList");
+    const badgeEl = document.getElementById("fxfUpdatesBadge");
+    const countEl = document.getElementById("fxfUpdatesCount");
+
+    const UPDATES_URL = "fxf-updates.html";
+    const VIEWED_KEY  = "bd_viewed_announcements_v1";
+    const COLLECTION  = "announcements";
+
+    const CATEGORY_META = {
+        general:   { icon: "fa-bullhorn",             cls: "category-general" },
+        whats_new: { icon: "fa-wand-magic-sparkles",  cls: "category-whats_new" },
+        reminders: { icon: "fa-triangle-exclamation", cls: "category-reminders" },
+        issues:    { icon: "fa-bug",                  cls: "category-issues" },
+        guides:    { icon: "fa-book-open",            cls: "category-guides" }
+    };
+
+    let lastItems = [];
+    let closeTimer = null;
+
+    function escHtml(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+    }
+    function getSeen() {
+        try {
+            const raw = localStorage.getItem(VIEWED_KEY);
+            const obj = raw ? JSON.parse(raw) : null;
+            return obj && typeof obj === "object" ? obj : {};
+        } catch (e) { return {}; }
+    }
+    function setSeen(map) {
+        try { localStorage.setItem(VIEWED_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function isPublished(data) {
+        if (!data) return false;
+        const p = data.published;
+        return p === true || p === "true" || p === 1;
+    }
+    function stamp(doc) {
+        const data = doc.data() || {};
+        const u = data.updatedAt;
+        let s = "";
+        if (u) {
+            if (typeof u.toMillis === "function") s = String(u.toMillis());
+            else if (typeof u.seconds === "number") s = String(u.seconds * 1000 + Math.floor((u.nanoseconds || 0) / 1e6));
+            else s = String(u);
+        }
+        if (!s) s = String(data.date || "");
+        if (!s) s = (data.title || "") + "|" + (data.message || "");
+        return s;
+    }
+    function rawTime(data) {
+        const u = data.updatedAt;
+        if (u && typeof u.toMillis === "function") return u.toMillis();
+        if (u && typeof u.seconds === "number")   return u.seconds * 1000;
+        const d = Date.parse(data.date || "");
+        return isFinite(d) ? d : 0;
+    }
+    function timeAgo(ms) {
+        if (!ms) return "Just now";
+        const diff = Date.now() - ms;
+        const min = Math.floor(diff / 60000);
+        if (min < 1)  return "Just now";
+        if (min < 60) return min + "m ago";
+        const h = Math.floor(min / 60);
+        if (h < 24)   return h + "h ago";
+        const d = Math.floor(h / 24);
+        if (d < 7)    return d + "d ago";
+        return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function buildFromSnapshot(snap) {
+        const seen = getSeen();
+        const items = [];
+        snap.forEach(function (doc) {
+            const data = doc.data() || {};
+            if (!isPublished(data)) return;
+            const key = doc.id + "::" + stamp(doc);
+            items.push({
+                id:       doc.id,
+                key:      key,
+                unread:   !seen[key],
+                title:    data.title   || "Untitled Update",
+                message:  data.message || "",
+                category: data.category || "general",
+                rawTime:  rawTime(data)
+            });
+        });
+        items.sort(function (a, b) { return b.rawTime - a.rawTime; });
+        return items;
+    }
+
+    function updateBadge() {
+        if (!lastItems.length) {
+            badgeEl.hidden = true;
+            widget.classList.remove("has-updates");
+            countEl.textContent = "You're all caught up";
+            return;
+        }
+        let unread = 0;
+        lastItems.forEach(function (i) { if (i.unread) unread++; });
+
+        if (unread > 0) {
+            badgeEl.textContent = unread > 9 ? "9+" : String(unread);
+            badgeEl.hidden = false;
+            widget.classList.add("has-updates");
+            countEl.textContent = unread + " new update" + (unread === 1 ? "" : "s");
+        } else {
+            badgeEl.hidden = true;
+            widget.classList.remove("has-updates");
+            countEl.textContent = lastItems.length + " update" + (lastItems.length === 1 ? "" : "s") + " available";
+        }
+    }
+
+    function renderList() {
+        if (!lastItems.length) {
+            listEl.innerHTML = '<div class="fxf-updates-empty">No updates available right now.<br>Check back soon!</div>';
+            updateBadge();
+            return;
+        }
+        listEl.innerHTML = lastItems.map(function (item) {
+            const meta = CATEGORY_META[item.category] || CATEGORY_META.general;
+            return (
+                '<button type="button" class="fxf-update-item" data-fxf-id="' + escHtml(item.id) + '">' +
+                    '<span class="fxf-update-item-icon ' + meta.cls + '" aria-hidden="true">' +
+                        '<i class="fa-solid ' + meta.icon + '"></i>' +
+                    '</span>' +
+                    '<span class="fxf-update-item-body">' +
+                        '<span class="fxf-update-item-title">' + escHtml(item.title) + '</span>' +
+                        (item.message
+                            ? '<span class="fxf-update-item-desc">' + escHtml(item.message) + '</span>'
+                            : '') +
+                        '<span class="fxf-update-item-time">' + escHtml(timeAgo(item.rawTime)) + '</span>' +
+                    '</span>' +
+                '</button>'
+            );
+        }).join("");
+        updateBadge();
+    }
+
+    function markAllSeen() {
+        if (!lastItems.length) return;
+        const seen = getSeen();
+        const now = Date.now();
+        lastItems.forEach(function (i) { seen[i.key] = now; i.unread = false; });
+        setSeen(seen);
+    }
+
+    function goToUpdates() {
+        markAllSeen();
+        updateBadge();
+        window.location.href = UPDATES_URL;
+    }
+
+    function openPanel() {
+        clearTimeout(closeTimer);
+        // Re-check seen state on open — the header may have marked things read
+        const seen = getSeen();
+        lastItems.forEach(function (i) { i.unread = !seen[i.key]; });
+        updateBadge();
+        widget.classList.add("open");
+        btn.setAttribute("aria-expanded", "true");
+    }
+    function closePanel() {
+        widget.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    /* ---- firestore subscription ---- */
+    function subscribe(db) {
+        db.collection(COLLECTION).onSnapshot(function (snap) {
+            lastItems = buildFromSnapshot(snap);
+            renderList();
+        }, function (err) {
+            console.warn("[fxf-updates] snapshot failed:", err && (err.code || err.message));
+            listEl.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
+            countEl.textContent = "Unavailable";
+            badgeEl.hidden = true;
+            widget.classList.remove("has-updates");
+        });
+    }
+    function waitForDb() {
+        if (window.firebase && firebase.apps && firebase.apps.length) {
+            try { subscribe(window.db || firebase.firestore()); }
+            catch (e) {
+                console.warn("[fxf-updates] firestore init failed:", e);
+                listEl.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
+                countEl.textContent = "Unavailable";
+            }
+            return;
+        }
+        setTimeout(waitForDb, 250);
+    }
+
+    /* ---- interactions ---- */
+    widget.addEventListener("mouseenter", openPanel);
+    widget.addEventListener("mouseleave", function () {
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(closePanel, 150);
+    });
+    btn.addEventListener("focus", openPanel);
+    widget.addEventListener("focusout", function (e) {
+        if (!widget.contains(e.relatedTarget)) closePanel();
+    });
+
+    btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        goToUpdates();
+    });
+    listEl.addEventListener("click", function (e) {
+        if (e.target.closest(".fxf-update-item")) {
+            e.preventDefault();
+            e.stopPropagation();
+            goToUpdates();
+        }
+    });
+    widget.querySelector(".fxf-updates-panel-header")
+        .addEventListener("click", function () { goToUpdates(); });
+    widget.querySelector(".fxf-updates-panel-footer")
+        .addEventListener("click", function () { goToUpdates(); });
+
+    document.addEventListener("click", function (e) {
+        if (!widget.contains(e.target)) closePanel();
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && widget.classList.contains("open")) closePanel();
+    });
+
+    /* cross-tab sync: if the header marks all seen in another tab,
+       drop the badge here too */
+    window.addEventListener("storage", function (e) {
+        if (e.key === VIEWED_KEY && lastItems.length) {
+            const seen = getSeen();
+            lastItems.forEach(function (i) { i.unread = !seen[i.key]; });
+            updateBadge();
+        }
+    });
+
+    waitForDb();
+})();
