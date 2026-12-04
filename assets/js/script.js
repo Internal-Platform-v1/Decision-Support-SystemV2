@@ -551,33 +551,42 @@ window.addEventListener("storage", function (event) {
 
 /* ============================================================
    FxF UPDATES WIDGET
-   Top-left of hero. Hover opens panel; items slide up staggered.
-   Same data source / unread key as the header bell → counts stay in sync.
+   Image trigger → hover wipes a translucent card out to the right.
+   The card shows ONE announcement at a time and auto-rotates:
+   the incoming title slides down from the top, the outgoing one
+   drops down and out. Dots + "View All Updates" are always shown.
+   Shares the same data source + unread key as the header bell.
    ============================================================ */
 (function () {
-    const widget  = document.getElementById("fxfUpdatesWidget");
+    const widget = document.getElementById("fxfUpdatesWidget");
     if (!widget) return;
 
-    const btn      = document.getElementById("fxfUpdatesBtn");
-    const panel    = document.getElementById("fxfUpdatesPanel");
-    const listEl   = document.getElementById("fxfUpdatesList");
-    const badgeEl  = document.getElementById("fxfUpdatesBadge");
-    const viewAll  = document.getElementById("fxfViewAllBtn");
+    const btn     = document.getElementById("fxfUpdatesBtn");
+    const panel   = document.getElementById("fxfUpdatesPanel");
+    const ticker  = document.getElementById("fxfUpdatesTicker");
+    const dotsEl  = document.getElementById("fxfUpdatesDots");
+    const badgeEl = document.getElementById("fxfUpdatesBadge");
+    const viewAll = document.getElementById("fxfViewAllBtn");
 
     const UPDATES_URL = "fxf-updates.html";
     const VIEWED_KEY  = "bd_viewed_announcements_v1";
     const COLLECTION  = "announcements";
 
+    const ROTATE_MS = 3800;   // how long each announcement stays on screen
+    const SLIDE_MS  = 560;    // must match the CSS transition duration
+
     const CATEGORY_META = {
-        general:   { icon: "fa-bullhorn",             cls: "category-general" },
+        general:   { icon: "fa-bullhorn",             cls: "category-general"   },
         whats_new: { icon: "fa-wand-magic-sparkles",  cls: "category-whats_new" },
         reminders: { icon: "fa-triangle-exclamation", cls: "category-reminders" },
-        issues:    { icon: "fa-bug",                  cls: "category-issues" },
-        guides:    { icon: "fa-book-open",            cls: "category-guides" }
+        issues:    { icon: "fa-bug",                  cls: "category-issues"    },
+        guides:    { icon: "fa-book-open",            cls: "category-guides"    }
     };
 
-    let lastItems   = [];
-    let closeTimer  = null;
+    let lastItems    = [];
+    let currentIndex = 0;
+    let rotateTimer  = null;
+    let closeTimer   = null;
 
     /* ---------- helpers ---------- */
     function esc(v) {
@@ -653,6 +662,7 @@ window.addEventListener("storage", function (event) {
         return items;
     }
 
+    /* ---------- badge ---------- */
     function updateBadge() {
         if (!lastItems.length) {
             badgeEl.hidden = true;
@@ -672,32 +682,94 @@ window.addEventListener("storage", function (event) {
         }
     }
 
-    function renderList() {
+    /* ---------- ticker ---------- */
+    function renderTicker() {
         if (!lastItems.length) {
-            listEl.innerHTML = '<div class="fxf-updates-empty">No updates available right now.</div>';
+            ticker.innerHTML = '<div class="fxf-updates-empty">No updates available right now.</div>';
+            dotsEl.innerHTML = "";
             updateBadge();
             return;
         }
-        listEl.innerHTML = lastItems.map(function (item) {
+        if (currentIndex >= lastItems.length) currentIndex = 0;
+
+        ticker.innerHTML = lastItems.map(function (item, i) {
             const meta = CATEGORY_META[item.category] || CATEGORY_META.general;
             return (
-                '<button type="button" class="fxf-update-item" data-fxf-id="' + esc(item.id) + '">' +
-                    '<span class="fxf-update-item-icon ' + meta.cls + '" aria-hidden="true">' +
+                '<button type="button" class="fxf-update-slide' +
+                        (i === currentIndex ? ' is-active' : '') +
+                        '" data-idx="' + i + '" data-fxf-id="' + esc(item.id) + '">' +
+                    '<span class="fxf-update-slide-icon ' + meta.cls + '" aria-hidden="true">' +
                         '<i class="fa-solid ' + meta.icon + '"></i>' +
                     '</span>' +
-                    '<span class="fxf-update-item-body">' +
-                        '<span class="fxf-update-item-title">' + esc(item.title) + '</span>' +
-                        (item.message
-                            ? '<span class="fxf-update-item-desc">' + esc(item.message) + '</span>'
-                            : '') +
-                        '<span class="fxf-update-item-time">' + esc(timeAgo(item.rawTime)) + '</span>' +
+                    '<span class="fxf-update-slide-body">' +
+                        '<span class="fxf-update-slide-title">' + esc(item.title) + '</span>' +
+                        '<span class="fxf-update-slide-time">' + esc(timeAgo(item.rawTime)) + '</span>' +
                     '</span>' +
+                    '<span class="fxf-update-slide-chevron" aria-hidden="true">›</span>' +
                 '</button>'
             );
         }).join("");
+
+        renderDots();
         updateBadge();
     }
 
+    function renderDots() {
+        if (lastItems.length < 2) { dotsEl.innerHTML = ""; return; }
+        dotsEl.innerHTML = lastItems.map(function (_, i) {
+            return '<button type="button" class="fxf-dot' +
+                    (i === currentIndex ? ' is-active' : '') +
+                    '" data-dot="' + i + '" aria-label="Announcement ' + (i + 1) + '"></button>';
+        }).join("");
+    }
+
+    function syncDots() {
+        dotsEl.querySelectorAll(".fxf-dot").forEach(function (dot, i) {
+            dot.classList.toggle("is-active", i === currentIndex);
+        });
+    }
+
+    /* slide down → out, slide in → from the top */
+    function goToIndex(next) {
+        if (!lastItems.length) return;
+        const total = lastItems.length;
+        next = ((next % total) + total) % total;
+        if (next === currentIndex) return;
+
+        const slides = ticker.querySelectorAll(".fxf-update-slide");
+        const prev     = slides[currentIndex];
+        const incoming = slides[next];
+
+        if (prev) {
+            prev.classList.remove("is-active");
+            prev.classList.add("is-leaving");
+            window.setTimeout(function () {
+                // park it back above the viewport without animating
+                prev.style.transition = "none";
+                prev.classList.remove("is-leaving");
+                void prev.offsetHeight;
+                prev.style.transition = "";
+            }, SLIDE_MS);
+        }
+        if (incoming) incoming.classList.add("is-active");
+
+        currentIndex = next;
+        syncDots();
+    }
+
+    /* ---------- auto-rotation ---------- */
+    function startRotation() {
+        stopRotation();
+        if (lastItems.length < 2) return;
+        rotateTimer = window.setInterval(function () {
+            goToIndex(currentIndex + 1);
+        }, ROTATE_MS);
+    }
+    function stopRotation() {
+        if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+    }
+
+    /* ---------- marking seen ---------- */
     function markAllSeen() {
         if (!lastItems.length) return;
         const seen = getSeen();
@@ -715,20 +787,21 @@ window.addEventListener("storage", function (event) {
     /* ---------- open / close ---------- */
     function openPanel() {
         clearTimeout(closeTimer);
-        // re-check seen state every open (header may have cleared it)
         const seen = getSeen();
         lastItems.forEach(function (i) { i.unread = !seen[i.key]; });
         updateBadge();
         widget.classList.add("open");
         btn.setAttribute("aria-expanded", "true");
+        startRotation();
     }
     function closePanel() {
         widget.classList.remove("open");
         btn.setAttribute("aria-expanded", "false");
+        stopRotation();
     }
     function scheduleClose() {
         clearTimeout(closeTimer);
-        closeTimer = setTimeout(closePanel, 180);
+        closeTimer = window.setTimeout(closePanel, 180);
     }
     function cancelClose() { clearTimeout(closeTimer); }
 
@@ -736,10 +809,12 @@ window.addEventListener("storage", function (event) {
     function subscribe(db) {
         db.collection(COLLECTION).onSnapshot(function (snap) {
             lastItems = buildFromSnapshot(snap);
-            renderList();
+            renderTicker();
+            if (widget.classList.contains("open")) startRotation();
         }, function (err) {
             console.warn("[fxf-updates] snapshot failed:", err && (err.code || err.message));
-            listEl.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
+            ticker.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
+            dotsEl.innerHTML = "";
             badgeEl.hidden = true;
             widget.classList.remove("has-updates");
         });
@@ -754,43 +829,55 @@ window.addEventListener("storage", function (event) {
     }
 
     /* ---------- events ---------- */
-    // hover icon → open ; leaving icon schedules close
+    // icon hover → open, leaving the icon schedules a close
     btn.addEventListener("mouseenter", openPanel);
     btn.addEventListener("mouseleave", scheduleClose);
-    // moving into panel cancels the close timer
-    panel.addEventListener("mouseenter", cancelClose);
-    panel.addEventListener("mouseleave", scheduleClose);
 
-    // keyboard focus
+    // moving into the card keeps it open, and pauses the rotation so
+    // the reader can finish the announcement they're on
+    panel.addEventListener("mouseenter", function () { cancelClose(); stopRotation(); });
+    panel.addEventListener("mouseleave", function () { scheduleClose(); startRotation(); });
+
+    // keyboard
     btn.addEventListener("focus", openPanel);
     widget.addEventListener("focusout", function (e) {
         if (!widget.contains(e.relatedTarget)) scheduleClose();
     });
 
-    // click the icon → navigate directly
+    // click the icon → straight to the updates page
     btn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         goToUpdates();
     });
 
-    // click any update row → navigate
-    listEl.addEventListener("click", function (e) {
-        if (e.target.closest(".fxf-update-item")) {
-            e.preventDefault();
-            e.stopPropagation();
-            goToUpdates();
-        }
+    // click an announcement → updates page
+    ticker.addEventListener("click", function (e) {
+        const slide = e.target.closest(".fxf-update-slide");
+        if (!slide) return;
+        e.preventDefault();
+        e.stopPropagation();
+        goToUpdates();
     });
 
-    // view all button
+    // dots → jump to that announcement, restart the timer
+    dotsEl.addEventListener("click", function (e) {
+        const dot = e.target.closest(".fxf-dot");
+        if (!dot) return;
+        e.preventDefault();
+        e.stopPropagation();
+        goToIndex(Number(dot.dataset.dot));
+        startRotation();
+    });
+
+    // view all
     viewAll.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         goToUpdates();
     });
 
-    // click outside → close
+    // click outside / Escape closes
     document.addEventListener("click", function (e) {
         if (!widget.contains(e.target)) closePanel();
     });
