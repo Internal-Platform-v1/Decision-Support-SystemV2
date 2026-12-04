@@ -868,7 +868,7 @@ button { cursor: pointer; }
     overflow: hidden;
     border-radius: 27px;
 
-    background: transparent;
+    background: rgba(255, 255, 255, .33);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border: 0;
