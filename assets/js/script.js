@@ -551,9 +551,12 @@ window.addEventListener("storage", function (event) {
 
 /* ============================================================
    FxF UPDATES WIDGET — always-on news ticker
-   Panel is visible at all times. Announcements auto-cycle,
-   each sliding in from the LEFT and exiting to the RIGHT.
+   Icon + transparent pill are ALWAYS visible (no hover to open).
+   Announcements auto-cycle every ~3.8s:
+     incoming slides in from the LEFT, outgoing exits to the RIGHT.
+   Each slide shows: [icon] Title • Description … Time ›
    Clicking the icon or any announcement → fxf-updates.html.
+   Hovering the pill pauses rotation; leaving resumes it.
    Shares the data source + unread key with the header bell.
    ============================================================ */
 (function () {
@@ -698,6 +701,9 @@ window.addEventListener("storage", function (event) {
                     '</span>' +
                     '<span class="fxf-update-slide-body">' +
                         '<span class="fxf-update-slide-title">' + esc(item.title) + '</span>' +
+                        (item.message
+                            ? '<span class="fxf-update-slide-desc">' + esc(item.message) + '</span>'
+                            : '') +
                         '<span class="fxf-update-slide-time">' + esc(timeAgo(item.rawTime)) + '</span>' +
                     '</span>' +
                     '<span class="fxf-update-slide-chevron" aria-hidden="true">›</span>' +
@@ -723,6 +729,7 @@ window.addEventListener("storage", function (event) {
             prev.classList.remove("is-active");
             prev.classList.add("is-leaving");
             window.setTimeout(function () {
+                // park it back off-screen left without animating
                 prev.style.transition = "none";
                 prev.classList.remove("is-leaving");
                 void prev.offsetHeight;
@@ -800,7 +807,7 @@ window.addEventListener("storage", function (event) {
         goToUpdates();
     });
 
-    // pause while the reader hovers the pill, resume on leave
+    // pause rotation while the reader hovers, resume on leave
     panel.addEventListener("mouseenter", stopRotation);
     panel.addEventListener("mouseleave", startRotation);
 
