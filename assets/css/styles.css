@@ -870,8 +870,8 @@ button { cursor: pointer; }
 
     background: rgba(255, 255, 255, .33);
     -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border: 0;
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .72);
     box-shadow: none;
 }
 
