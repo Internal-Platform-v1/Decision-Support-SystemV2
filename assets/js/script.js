@@ -550,11 +550,10 @@ window.addEventListener("storage", function (event) {
 });
 
 /* ============================================================
-   FxF UPDATES WIDGET
-   The icon stretches to the right on hover: a glass pill grows
-   out of it and shows ONE announcement at a time. The incoming
-   title slides down from the top, the outgoing one drops down
-   and out. Auto-rotates while open, pauses on card hover.
+   FxF UPDATES WIDGET — always-on news ticker
+   Panel is visible at all times. Announcements auto-cycle,
+   each sliding in from the LEFT and exiting to the RIGHT.
+   Clicking the icon or any announcement → fxf-updates.html.
    Shares the data source + unread key with the header bell.
    ============================================================ */
 (function () {
@@ -570,8 +569,8 @@ window.addEventListener("storage", function (event) {
     const VIEWED_KEY  = "bd_viewed_announcements_v1";
     const COLLECTION  = "announcements";
 
-    const ROTATE_MS = 3800;   // how long each announcement stays on screen
-    const SLIDE_MS  = 560;    // must match the CSS transition duration
+    const ROTATE_MS = 3800;   // how long each announcement stays visible
+    const SLIDE_MS  = 620;    // must match the CSS transition duration
 
     const CATEGORY_META = {
         general:   { icon: "fa-bullhorn",             cls: "category-general"   },
@@ -584,7 +583,6 @@ window.addEventListener("storage", function (event) {
     let lastItems    = [];
     let currentIndex = 0;
     let rotateTimer  = null;
-    let closeTimer   = null;
 
     /* ---------- helpers ---------- */
     function esc(v) {
@@ -710,7 +708,7 @@ window.addEventListener("storage", function (event) {
         updateBadge();
     }
 
-    /* slide down → out, slide in → from the top */
+    /* incoming slides in from LEFT, outgoing exits to RIGHT */
     function goToIndex(next) {
         if (!lastItems.length) return;
         const total = lastItems.length;
@@ -725,7 +723,6 @@ window.addEventListener("storage", function (event) {
             prev.classList.remove("is-active");
             prev.classList.add("is-leaving");
             window.setTimeout(function () {
-                // park it back above the viewport without animating
                 prev.style.transition = "none";
                 prev.classList.remove("is-leaving");
                 void prev.offsetHeight;
@@ -764,33 +761,12 @@ window.addEventListener("storage", function (event) {
         window.location.href = UPDATES_URL;
     }
 
-    /* ---------- open / close ---------- */
-    function openPanel() {
-        clearTimeout(closeTimer);
-        const seen = getSeen();
-        lastItems.forEach(function (i) { i.unread = !seen[i.key]; });
-        updateBadge();
-        widget.classList.add("open");
-        btn.setAttribute("aria-expanded", "true");
-        startRotation();
-    }
-    function closePanel() {
-        widget.classList.remove("open");
-        btn.setAttribute("aria-expanded", "false");
-        stopRotation();
-    }
-    function scheduleClose() {
-        clearTimeout(closeTimer);
-        closeTimer = window.setTimeout(closePanel, 180);
-    }
-    function cancelClose() { clearTimeout(closeTimer); }
-
     /* ---------- firestore ---------- */
     function subscribe(db) {
         db.collection(COLLECTION).onSnapshot(function (snap) {
             lastItems = buildFromSnapshot(snap);
             renderTicker();
-            if (widget.classList.contains("open")) startRotation();
+            startRotation();
         }, function (err) {
             console.warn("[fxf-updates] snapshot failed:", err && (err.code || err.message));
             ticker.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
@@ -808,28 +784,14 @@ window.addEventListener("storage", function (event) {
     }
 
     /* ---------- events ---------- */
-    // icon hover → open ; leaving the icon schedules a close
-    btn.addEventListener("mouseenter", openPanel);
-    btn.addEventListener("mouseleave", scheduleClose);
-
-    // moving into the pill keeps it open, and pauses the rotation
-    panel.addEventListener("mouseenter", function () { cancelClose(); stopRotation(); });
-    panel.addEventListener("mouseleave", function () { scheduleClose(); startRotation(); });
-
-    // keyboard
-    btn.addEventListener("focus", openPanel);
-    widget.addEventListener("focusout", function (e) {
-        if (!widget.contains(e.relatedTarget)) scheduleClose();
-    });
-
-    // click the icon → straight to the updates page
+    // clicking the icon → updates page
     btn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         goToUpdates();
     });
 
-    // click an announcement → updates page
+    // clicking any announcement → updates page
     ticker.addEventListener("click", function (e) {
         const slide = e.target.closest(".fxf-update-slide");
         if (!slide) return;
@@ -838,13 +800,9 @@ window.addEventListener("storage", function (event) {
         goToUpdates();
     });
 
-    // click outside / Escape closes
-    document.addEventListener("click", function (e) {
-        if (!widget.contains(e.target)) closePanel();
-    });
-    document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && widget.classList.contains("open")) closePanel();
-    });
+    // pause while the reader hovers the pill, resume on leave
+    panel.addEventListener("mouseenter", stopRotation);
+    panel.addEventListener("mouseleave", startRotation);
 
     // cross-tab sync with the header bell
     window.addEventListener("storage", function (e) {
