@@ -1028,3 +1028,237 @@ button { cursor: pointer; }
         transition-duration: .01ms !important;
     }
 }
+
+
+/* ============================================================
+   FxF UPDATES PAGE — announcements list
+   Full-page list of all announcements (old + new).
+   Reuses .my-guides-section, .library-results, .stat-card
+   from the dashboard for visual consistency.
+   ============================================================ */
+
+/* ---------- section header actions ---------- */
+.fxf-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.fxf-mark-all-read {
+  border: 0;
+  background: transparent;
+  color: #5b17c5;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.fxf-mark-all-read:hover:not([disabled]) {
+  background: rgba(107, 32, 207, 0.08);
+  color: var(--purple);
+}
+.fxf-mark-all-read[disabled] {
+  color: #b0b1c2;
+  cursor: default;
+}
+
+/* ---------- category filter chips ---------- */
+.fxf-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.fxf-filter-chip {
+  border: 1px solid #e8e9f2;
+  background: #fff;
+  color: #4a4c6b;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.fxf-filter-chip:hover {
+  border-color: #c5c0e8;
+  color: var(--purple);
+}
+.fxf-filter-chip.active {
+  background: #f1eaff;
+  border-color: #c5a7f0;
+  color: var(--purple);
+  font-weight: 700;
+}
+
+/* ---------- list container ---------- */
+.fxf-announcements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- announcement card ---------- */
+.fxf-update-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #e8e9f1;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(41, 32, 94, 0.035);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+.fxf-update-card:hover {
+  box-shadow: 0 6px 18px rgba(41, 32, 94, 0.08);
+  border-color: #d8d5ef;
+}
+.fxf-update-card.unread {
+  border-left: 3px solid #6b20cf;
+  padding-left: 16px;
+}
+
+.fxf-update-card-icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: #f1eaff;
+  color: #7131dc;
+}
+.fxf-update-card-icon.category-general   { background: #f1eaff; color: #7131dc; }
+.fxf-update-card-icon.category-whats_new { background: #eaf0ff; color: #3865df; }
+.fxf-update-card-icon.category-reminders { background: #fff0e4; color: #ff6d17; }
+.fxf-update-card-icon.category-issues    { background: #ffeaf0; color: #ec3970; }
+.fxf-update-card-icon.category-guides    { background: #e8f7e7; color: #3e9346; }
+
+.fxf-update-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fxf-update-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.fxf-update-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.1px;
+  color: var(--ink);
+}
+
+.fxf-update-card-badge {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  background: #6b20cf;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.fxf-update-card-message {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #4a4c6b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.fxf-update-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fxf-update-card-category {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1eaff;
+  color: #6c24cf;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+.fxf-update-card-category.category-general   { background: #f1eaff; color: #6c24cf; }
+.fxf-update-card-category.category-whats_new { background: #eaf0ff; color: #3566db; }
+.fxf-update-card-category.category-reminders { background: #fff0dc; color: #ff7218; }
+.fxf-update-card-category.category-issues    { background: #ffeaf0; color: #c81e3a; }
+.fxf-update-card-category.category-guides    { background: #e6f8ed; color: #319d5a; }
+
+.fxf-update-card-time {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* ---------- no-results fallback (safety net if not styled elsewhere) ---------- */
+.no-results {
+  padding: 40px 20px;
+  text-align: center;
+}
+.no-results-icon {
+  font-size: 40px;
+  color: #d9d5e6;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.no-results h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.no-results p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 700px) {
+  .fxf-update-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .fxf-update-card.unread {
+    padding-left: 12px;
+  }
+  .fxf-update-card-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .fxf-update-card-title {
+    font-size: 12px;
+  }
+  .fxf-update-card-message {
+    font-size: 11px;
+  }
+  .fxf-header-actions {
+    gap: 10px;
+  }
+}
