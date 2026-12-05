@@ -72,30 +72,40 @@
     </div>
 
     <div class="app-shell">
-        <div id="header-placeholder"></div>
+        <div class="header-banner-wrap">
+            <div id="header-placeholder"></div>
 
-<!-- ============================================
-     FxF ANNOUNCEMENT BANNER
-     Drops down from the header. Cycles announcements
-     left → right (TV-news flash). X dismisses it.
-     ============================================ -->
-<div class="fxf-banner" id="fxfBanner" role="region" aria-label="Latest announcements">
-    <div class="fxf-banner-inner">
-        <div class="fxf-banner-ticker" id="fxfBannerTicker" aria-live="polite">
-            <div class="fxf-banner-empty">Loading updates…</div>
+            <!-- ============================================
+                 FxF ANNOUNCEMENT BANNER
+                 Floats under the header — does not push content.
+                 update-logo.webp is the banner's main icon.
+                 Cycles announcements left → right.
+                 X dismisses for the session.
+                 ============================================ -->
+            <div class="fxf-banner" id="fxfBanner" role="region" aria-label="Latest announcements">
+                <div class="fxf-banner-inner">
+                    <div class="fxf-banner-logo-wrap" aria-hidden="true">
+                        <img class="fxf-banner-logo"
+                             src="assets/images/update-logo.webp"
+                             alt="" />
+                    </div>
+
+                    <div class="fxf-banner-ticker" id="fxfBannerTicker" aria-live="polite">
+                        <div class="fxf-banner-empty">Loading updates…</div>
+                    </div>
+
+                    <a href="fxf-updates.html" class="fxf-banner-viewall">
+                        View All <span aria-hidden="true">→</span>
+                    </a>
+
+                    <button type="button" class="fxf-banner-close"
+                            id="fxfBannerClose" aria-label="Dismiss announcements">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
         </div>
-        <a href="fxf-updates.html" class="fxf-banner-viewall">
-            View All <span aria-hidden="true">→</span>
-        </a>
-        <button type="button" class="fxf-banner-close" id="fxfBannerClose" aria-label="Dismiss announcements">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </div>
-</div>
 
-<main>
-
-        
         <main>
             <!-- HERO -->
             <section class="hero">
@@ -136,7 +146,7 @@
                         <div class="base"></div>
                     </div>
                 </div>
-                
+
                 <!-- STATS — inside hero -->
                 <section class="stats-row">
                     <div class="stat-card">
