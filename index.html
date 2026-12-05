@@ -74,6 +74,28 @@
     <div class="app-shell">
         <div id="header-placeholder"></div>
 
+<!-- ============================================
+     FxF ANNOUNCEMENT BANNER
+     Drops down from the header. Cycles announcements
+     left → right (TV-news flash). X dismisses it.
+     ============================================ -->
+<div class="fxf-banner" id="fxfBanner" role="region" aria-label="Latest announcements">
+    <div class="fxf-banner-inner">
+        <div class="fxf-banner-ticker" id="fxfBannerTicker" aria-live="polite">
+            <div class="fxf-banner-empty">Loading updates…</div>
+        </div>
+        <a href="fxf-updates.html" class="fxf-banner-viewall">
+            View All <span aria-hidden="true">→</span>
+        </a>
+        <button type="button" class="fxf-banner-close" id="fxfBannerClose" aria-label="Dismiss announcements">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+</div>
+
+<main>
+
+        
         <main>
             <!-- HERO -->
             <section class="hero">
@@ -114,35 +136,6 @@
                         <div class="base"></div>
                     </div>
                 </div>
-
-
-   <!-- ============================================
-     FxF UPDATES — top-left of hero, aligned with Quick Access
-     Hover icon → panel slides out. Each update slides up.
-     Click icon or "View All Updates" → fxf-updates.html
-     ============================================ -->
-<div class="fxf-updates-widget" id="fxfUpdatesWidget">
-    <button class="fxf-updates-trigger"
-            id="fxfUpdatesBtn"
-            type="button"
-            aria-label="View latest updates"
-            aria-haspopup="true"
-            aria-expanded="false">
-        <img class="fxf-updates-logo"
-             src="assets/images/update-logo.webp"
-             alt=""
-             aria-hidden="true" />
-        <span class="fxf-updates-badge" id="fxfUpdatesBadge" hidden>0</span>
-    </button>
-
-    <div class="fxf-updates-panel" id="fxfUpdatesPanel" role="region" aria-label="Latest updates">
-        <div class="fxf-updates-panel-inner">
-            <div class="fxf-updates-ticker" id="fxfUpdatesTicker" aria-live="polite">
-                <div class="fxf-updates-empty">Loading updates…</div>
-            </div>
-        </div>
-    </div>
-</div>
                 
                 <!-- STATS — inside hero -->
                 <section class="stats-row">
