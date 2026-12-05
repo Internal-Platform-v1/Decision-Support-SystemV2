@@ -551,13 +551,13 @@ window.addEventListener("storage", function (event) {
 
 /* ============================================================
    FxF ANNOUNCEMENT BANNER
-   Banner drops down below the header on load. Auto-cycles the
-   latest announcements (left → right flash). X dismisses it
-   for the session; auto-reopens when a NEWER announcement
-   arrives via Firestore. Shares source with the header bell.
+   Floats just below the header (position: absolute → no layout
+   push). Cycles latest announcements (left → right flash).
+   X dismisses for the session; a brand-new announcement
+   auto-reopens it. Shares source with the header bell.
    ============================================================ */
 (function () {
-    const banner   = document.getElementById("fxfBanner");
+    const banner = document.getElementById("fxfBanner");
     if (!banner) return;
 
     const ticker   = document.getElementById("fxfBannerTicker");
@@ -627,7 +627,6 @@ window.addEventListener("storage", function (event) {
         return items;
     }
 
-    /* Show only if never dismissed OR a newer announcement exists */
     function shouldShowBanner() {
         if (!lastItems.length) return false;
         const dismissedAt = getDismissedAt();
@@ -635,7 +634,7 @@ window.addEventListener("storage", function (event) {
         return (lastItems[0].rawTime || 0) > dismissedAt;
     }
 
-    /* ---------- render slides ---------- */
+    /* ---------- render ---------- */
     function renderTicker() {
         if (!lastItems.length) {
             ticker.innerHTML = '<div class="fxf-banner-empty">No updates available right now.</div>';
@@ -703,7 +702,7 @@ window.addEventListener("storage", function (event) {
         if (isBannerOpen) return;
         isBannerOpen = true;
         banner.classList.remove("is-visible");
-        void banner.offsetHeight;             // force reflow → transition plays
+        void banner.offsetHeight;
         banner.classList.add("is-visible");
         startRotation();
     }
@@ -712,7 +711,6 @@ window.addEventListener("storage", function (event) {
         banner.classList.remove("is-visible");
         stopRotation();
     }
-
     function dismissBanner() {
         setDismissedAt(Date.now());
         hideBanner();
@@ -729,7 +727,6 @@ window.addEventListener("storage", function (event) {
             } else if (!lastItems.length) {
                 hideBanner();
             }
-            /* if dismissed and nothing newer arrives → stay closed */
         }, function (err) {
             console.warn("[fxf-banner] snapshot failed:", err && (err.code || err.message));
             ticker.innerHTML = '<div class="fxf-banner-empty">Could not load updates right now.</div>';
@@ -746,14 +743,12 @@ window.addEventListener("storage", function (event) {
     }
 
     /* ---------- events ---------- */
-    // X → dismiss for the session
     closeBtn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         dismissBanner();
     });
 
-    // clicking a slide → updates page
     ticker.addEventListener("click", function (e) {
         const slide = e.target.closest(".fxf-banner-slide");
         if (!slide) return;
@@ -762,7 +757,6 @@ window.addEventListener("storage", function (event) {
         window.location.href = UPDATES_URL;
     });
 
-    // pause rotation while reader hovers
     banner.addEventListener("mouseenter", stopRotation);
     banner.addEventListener("mouseleave", function () {
         if (isBannerOpen) startRotation();
