@@ -821,7 +821,7 @@ button { cursor: pointer; }
     height: 48px;
     /* ↑ TOP GAP: change 4px to move the banner up/down */
     margin: 4px 5.6% 12px;
-    padding: 0 10px;
+    padding: 0 10px 0 4px;
     border-radius: 14px;
     overflow: hidden;
 
