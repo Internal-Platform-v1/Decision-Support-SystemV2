@@ -780,48 +780,74 @@ button { cursor: pointer; }
 
 /* ============================================================
    FxF ANNOUNCEMENT BANNER
-   Drops down from below the header on load. Cycles the latest
-   announcements (left → right TV-news flash). X dismisses the
-   banner for the session. Auto-reopens when a newer
-   announcement arrives. Glass style, no fixed height jump.
+   Drops down from under the header and FLOATS over the hero.
+   Content below is never pushed — banner is position: absolute.
+   update-logo.webp is the banner's main icon (left cap).
+   Cycles announcements: incoming slides in from LEFT, outgoing
+   exits to RIGHT. X dismisses for the session; a brand-new
+   announcement auto-reopens it.
    ============================================================ */
 
-/* ---------- outer wrapper — the drop-down animator ---------- */
+/* ---------- wrapper: anchors the banner directly under the header ---------- */
+.header-banner-wrap {
+    position: relative;
+    z-index: 100;
+}
+
+/* ---------- outer animator — expands downward, floats on top ---------- */
 .fxf-banner {
-    box-sizing: border-box;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
     max-height: 0;
     overflow: hidden;
     opacity: 0;
-    visibility: hidden;
+    pointer-events: none;
     transition: max-height .5s cubic-bezier(.22, 1, .36, 1),
-                opacity .3s ease,
-                visibility 0s .5s;
-    z-index: 15;
+                opacity .3s ease;
 }
 .fxf-banner.is-visible {
-    max-height: 80px;
+    max-height: 96px;
     opacity: 1;
-    visibility: visible;
-    transition: max-height .5s cubic-bezier(.22, 1, .36, 1),
-                opacity .3s ease,
-                visibility 0s 0s;
+    pointer-events: auto;
 }
 
 /* ---------- glass pill ---------- */
 .fxf-banner-inner {
     display: flex;
     align-items: center;
-    height: 52px;
-    margin: 10px 5.6% 8px;
-    padding: 0 6px;
+    gap: 10px;
+    height: 56px;
+    margin: 8px 5.6% 12px;
+    padding: 0 8px 0 8px;
     border-radius: 14px;
     overflow: hidden;
 
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(107, 32, 207, 0.14);
+    box-shadow: 0 12px 30px rgba(31, 25, 87, 0.12);
+}
+
+/* ---------- main icon — the update logo ---------- */
+.fxf-banner-logo-wrap {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
     background: rgba(107, 32, 207, 0.08);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
-    border: 1px solid rgba(107, 32, 207, 0.16);
-    box-shadow: 0 8px 24px rgba(31, 25, 87, 0.08);
+}
+.fxf-banner-logo {
+    width: 32px;
+    height: 32px;
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 4px rgba(77, 20, 140, 0.22));
 }
 
 /* ---------- ticker viewport ---------- */
@@ -841,7 +867,7 @@ button { cursor: pointer; }
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 0 8px;
+    padding: 0 4px;
     border: 0;
     background: transparent;
     font: inherit;
@@ -867,14 +893,14 @@ button { cursor: pointer; }
     border-radius: 9px;
     display: grid;
     place-items: center;
-    background: rgba(107, 32, 207, .14);
+    background: rgba(107, 32, 207, 0.12);
     color: #6b20cf;
     font-size: 12px;
 }
-.fxf-banner-slide-icon.category-whats_new { background: rgba(74, 86, 214, .16);  color: #4a56d6; }
-.fxf-banner-slide-icon.category-reminders { background: rgba(217, 153, 23, .2);  color: #c98a12; }
-.fxf-banner-slide-icon.category-issues    { background: rgba(200, 30, 58, .16);  color: #c81e3a; }
-.fxf-banner-slide-icon.category-guides    { background: rgba(62, 147, 70, .18);  color: #3e9346; }
+.fxf-banner-slide-icon.category-whats_new { background: rgba(74, 86, 214, 0.14);  color: #4a56d6; }
+.fxf-banner-slide-icon.category-reminders { background: rgba(217, 153, 23, 0.18); color: #c98a12; }
+.fxf-banner-slide-icon.category-issues    { background: rgba(200, 30, 58, 0.14);  color: #c81e3a; }
+.fxf-banner-slide-icon.category-guides    { background: rgba(62, 147, 70, 0.16);  color: #3e9346; }
 
 /* ---------- title • description ---------- */
 .fxf-banner-slide-title {
@@ -919,18 +945,18 @@ button { cursor: pointer; }
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 5px 10px;
-    margin-left: 6px;
+    padding: 6px 11px;
     border-radius: 8px;
+    background: rgba(107, 32, 207, 0.08);
     color: #6b20cf;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
     transition: background .15s ease, color .15s ease;
 }
 .fxf-banner-viewall:hover {
-    background: rgba(107, 32, 207, 0.12);
+    background: rgba(107, 32, 207, 0.16);
     color: #4d148c;
 }
 
@@ -947,7 +973,6 @@ button { cursor: pointer; }
     font-size: 13px;
     border-radius: 8px;
     cursor: pointer;
-    margin-left: 2px;
     transition: background .15s ease, color .15s ease, transform .15s ease;
 }
 .fxf-banner-close:hover,
@@ -970,11 +995,12 @@ button { cursor: pointer; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-    .fxf-banner-slide-desc { display: none; }   /* title-only on narrow screens */
+    .fxf-banner-slide-desc { display: none; }
 }
 @media (max-width: 700px) {
-    .fxf-banner-inner   { margin: 8px 4% 6px; height: 48px; padding: 0 4px; }
-    .fxf-banner-viewall { padding: 4px 8px; }
+    .fxf-banner-inner { margin: 6px 4% 10px; height: 50px; padding: 0 6px; gap: 8px; }
+    .fxf-banner-logo-wrap { flex: 0 0 36px; width: 36px; height: 36px; }
+    .fxf-banner-logo { width: 28px; height: 28px; }
     .fxf-banner-viewall span[aria-hidden="true"] { display: none; }
 }
 
