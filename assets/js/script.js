@@ -550,29 +550,24 @@ window.addEventListener("storage", function (event) {
 });
 
 /* ============================================================
-   FxF UPDATES WIDGET — always-on news ticker
-   Icon + transparent pill are ALWAYS visible (no hover to open).
-   Announcements auto-cycle every ~3.8s:
-     incoming slides in from the LEFT, outgoing exits to the RIGHT.
-   Each slide shows: [icon] Title • Description
-   Clicking the icon or any announcement → fxf-updates.html.
-   Hovering the pill pauses rotation; leaving resumes it.
-   Shares the data source + unread key with the header bell.
+   FxF ANNOUNCEMENT BANNER
+   Banner drops down below the header on load. Auto-cycles the
+   latest announcements (left → right flash). X dismisses it
+   for the session; auto-reopens when a NEWER announcement
+   arrives via Firestore. Shares source with the header bell.
    ============================================================ */
 (function () {
-    const widget  = document.getElementById("fxfUpdatesWidget");
-    if (!widget) return;
+    const banner   = document.getElementById("fxfBanner");
+    if (!banner) return;
 
-    const btn     = document.getElementById("fxfUpdatesBtn");
-    const panel   = document.getElementById("fxfUpdatesPanel");
-    const ticker  = document.getElementById("fxfUpdatesTicker");
-    const badgeEl = document.getElementById("fxfUpdatesBadge");
+    const ticker   = document.getElementById("fxfBannerTicker");
+    const closeBtn = document.getElementById("fxfBannerClose");
 
     const UPDATES_URL = "fxf-updates.html";
-    const VIEWED_KEY  = "bd_viewed_announcements_v1";
+    const DISMISS_KEY = "fxf_banner_dismissed_at";
     const COLLECTION  = "announcements";
 
-    const ROTATE_MS = 3800;   // how long each announcement stays visible
+    const ROTATE_MS = 4200;   // how long each announcement stays visible
     const SLIDE_MS  = 620;    // must match the CSS transition duration
 
     const CATEGORY_META = {
@@ -586,6 +581,7 @@ window.addEventListener("storage", function (event) {
     let lastItems    = [];
     let currentIndex = 0;
     let rotateTimer  = null;
+    let isBannerOpen = false;
 
     /* ---------- helpers ---------- */
     function esc(v) {
@@ -593,32 +589,18 @@ window.addEventListener("storage", function (event) {
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
     }
-    function getSeen() {
-        try {
-            const raw = localStorage.getItem(VIEWED_KEY);
-            const obj = raw ? JSON.parse(raw) : null;
-            return obj && typeof obj === "object" ? obj : {};
-        } catch (_) { return {}; }
+    function getDismissedAt() {
+        try { return Number(sessionStorage.getItem(DISMISS_KEY) || 0); }
+        catch (_) { return 0; }
     }
-    function setSeen(m) { try { localStorage.setItem(VIEWED_KEY, JSON.stringify(m)); } catch (_) {} }
+    function setDismissedAt(ts) {
+        try { sessionStorage.setItem(DISMISS_KEY, String(ts)); } catch (_) {}
+    }
 
     function isPublished(d) {
         if (!d) return false;
         const p = d.published;
         return p === true || p === "true" || p === 1;
-    }
-    function stamp(doc) {
-        const d = doc.data() || {};
-        const u = d.updatedAt;
-        let s = "";
-        if (u) {
-            if (typeof u.toMillis === "function") s = String(u.toMillis());
-            else if (typeof u.seconds === "number") s = String(u.seconds * 1000 + Math.floor((u.nanoseconds || 0) / 1e6));
-            else s = String(u);
-        }
-        if (!s) s = String(d.date || "");
-        if (!s) s = (d.title || "") + "|" + (d.message || "");
-        return s;
     }
     function rawTime(d) {
         const u = d.updatedAt;
@@ -629,16 +611,12 @@ window.addEventListener("storage", function (event) {
     }
 
     function buildFromSnapshot(snap) {
-        const seen = getSeen();
         const items = [];
         snap.forEach(function (doc) {
             const d = doc.data() || {};
             if (!isPublished(d)) return;
-            const key = doc.id + "::" + stamp(doc);
             items.push({
                 id:       doc.id,
-                key:      key,
-                unread:   !seen[key],
                 title:    d.title    || "Untitled Update",
                 message:  d.message  || "",
                 category: d.category || "general",
@@ -649,31 +627,18 @@ window.addEventListener("storage", function (event) {
         return items;
     }
 
-    /* ---------- badge ---------- */
-    function updateBadge() {
-        if (!lastItems.length) {
-            badgeEl.hidden = true;
-            widget.classList.remove("has-updates");
-            return;
-        }
-        let unread = 0;
-        lastItems.forEach(function (i) { if (i.unread) unread++; });
-
-        if (unread > 0) {
-            badgeEl.textContent = unread > 9 ? "9+" : String(unread);
-            badgeEl.hidden = false;
-            widget.classList.add("has-updates");
-        } else {
-            badgeEl.hidden = true;
-            widget.classList.remove("has-updates");
-        }
+    /* Show only if never dismissed OR a newer announcement exists */
+    function shouldShowBanner() {
+        if (!lastItems.length) return false;
+        const dismissedAt = getDismissedAt();
+        if (!dismissedAt) return true;
+        return (lastItems[0].rawTime || 0) > dismissedAt;
     }
 
-    /* ---------- ticker ---------- */
+    /* ---------- render slides ---------- */
     function renderTicker() {
         if (!lastItems.length) {
-            ticker.innerHTML = '<div class="fxf-updates-empty">No updates available right now.</div>';
-            updateBadge();
+            ticker.innerHTML = '<div class="fxf-banner-empty">No updates available right now.</div>';
             return;
         }
         if (currentIndex >= lastItems.length) currentIndex = 0;
@@ -681,23 +646,19 @@ window.addEventListener("storage", function (event) {
         ticker.innerHTML = lastItems.map(function (item, i) {
             const meta = CATEGORY_META[item.category] || CATEGORY_META.general;
             return (
-                '<button type="button" class="fxf-update-slide' +
+                '<button type="button" class="fxf-banner-slide' +
                         (i === currentIndex ? ' is-active' : '') +
-                        '" data-idx="' + i + '" data-fxf-id="' + esc(item.id) + '">' +
-                    '<span class="fxf-update-slide-icon ' + meta.cls + '" aria-hidden="true">' +
+                        '" data-idx="' + i + '">' +
+                    '<span class="fxf-banner-slide-icon ' + meta.cls + '" aria-hidden="true">' +
                         '<i class="fa-solid ' + meta.icon + '"></i>' +
                     '</span>' +
-                    '<span class="fxf-update-slide-body">' +
-                        '<span class="fxf-update-slide-title">' + esc(item.title) + '</span>' +
-                        (item.message
-                            ? '<span class="fxf-update-slide-desc">' + esc(item.message) + '</span>'
-                            : '') +
-                    '</span>' +
+                    '<span class="fxf-banner-slide-title">' + esc(item.title) + '</span>' +
+                    (item.message
+                        ? '<span class="fxf-banner-slide-desc">' + esc(item.message) + '</span>'
+                        : '') +
                 '</button>'
             );
         }).join("");
-
-        updateBadge();
     }
 
     /* incoming slides in from LEFT, outgoing exits to RIGHT */
@@ -707,7 +668,7 @@ window.addEventListener("storage", function (event) {
         next = ((next % total) + total) % total;
         if (next === currentIndex) return;
 
-        const slides = ticker.querySelectorAll(".fxf-update-slide");
+        const slides = ticker.querySelectorAll(".fxf-banner-slide");
         const prev     = slides[currentIndex];
         const incoming = slides[next];
 
@@ -715,7 +676,6 @@ window.addEventListener("storage", function (event) {
             prev.classList.remove("is-active");
             prev.classList.add("is-leaving");
             window.setTimeout(function () {
-                // park it back off-screen left without animating
                 prev.style.transition = "none";
                 prev.classList.remove("is-leaving");
                 void prev.offsetHeight;
@@ -723,11 +683,10 @@ window.addEventListener("storage", function (event) {
             }, SLIDE_MS);
         }
         if (incoming) incoming.classList.add("is-active");
-
         currentIndex = next;
     }
 
-    /* ---------- auto-rotation ---------- */
+    /* ---------- rotation ---------- */
     function startRotation() {
         stopRotation();
         if (lastItems.length < 2) return;
@@ -739,19 +698,24 @@ window.addEventListener("storage", function (event) {
         if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
     }
 
-    /* ---------- marking seen ---------- */
-    function markAllSeen() {
-        if (!lastItems.length) return;
-        const seen = getSeen();
-        const now = Date.now();
-        lastItems.forEach(function (i) { seen[i.key] = now; i.unread = false; });
-        setSeen(seen);
-        updateBadge();
+    /* ---------- open / close ---------- */
+    function showBanner() {
+        if (isBannerOpen) return;
+        isBannerOpen = true;
+        banner.classList.remove("is-visible");
+        void banner.offsetHeight;             // force reflow → transition plays
+        banner.classList.add("is-visible");
+        startRotation();
+    }
+    function hideBanner() {
+        isBannerOpen = false;
+        banner.classList.remove("is-visible");
+        stopRotation();
     }
 
-    function goToUpdates() {
-        markAllSeen();
-        window.location.href = UPDATES_URL;
+    function dismissBanner() {
+        setDismissedAt(Date.now());
+        hideBanner();
     }
 
     /* ---------- firestore ---------- */
@@ -759,51 +723,49 @@ window.addEventListener("storage", function (event) {
         db.collection(COLLECTION).onSnapshot(function (snap) {
             lastItems = buildFromSnapshot(snap);
             renderTicker();
-            startRotation();
+
+            if (shouldShowBanner()) {
+                showBanner();
+            } else if (!lastItems.length) {
+                hideBanner();
+            }
+            /* if dismissed and nothing newer arrives → stay closed */
         }, function (err) {
-            console.warn("[fxf-updates] snapshot failed:", err && (err.code || err.message));
-            ticker.innerHTML = '<div class="fxf-updates-empty">Could not load updates right now.</div>';
-            badgeEl.hidden = true;
-            widget.classList.remove("has-updates");
+            console.warn("[fxf-banner] snapshot failed:", err && (err.code || err.message));
+            ticker.innerHTML = '<div class="fxf-banner-empty">Could not load updates right now.</div>';
+            hideBanner();
         });
     }
     function waitForDb() {
         if (window.firebase && firebase.apps && firebase.apps.length) {
             try { subscribe(window.db || firebase.firestore()); }
-            catch (e) { console.warn("[fxf-updates] firestore init failed:", e); }
+            catch (e) { console.warn("[fxf-banner] firestore init failed:", e); }
             return;
         }
         setTimeout(waitForDb, 250);
     }
 
     /* ---------- events ---------- */
-    // clicking the icon → updates page
-    btn.addEventListener("click", function (e) {
+    // X → dismiss for the session
+    closeBtn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        goToUpdates();
+        dismissBanner();
     });
 
-    // clicking any announcement → updates page
+    // clicking a slide → updates page
     ticker.addEventListener("click", function (e) {
-        const slide = e.target.closest(".fxf-update-slide");
+        const slide = e.target.closest(".fxf-banner-slide");
         if (!slide) return;
         e.preventDefault();
         e.stopPropagation();
-        goToUpdates();
+        window.location.href = UPDATES_URL;
     });
 
-    // pause rotation while the reader hovers, resume on leave
-    panel.addEventListener("mouseenter", stopRotation);
-    panel.addEventListener("mouseleave", startRotation);
-
-    // cross-tab sync with the header bell
-    window.addEventListener("storage", function (e) {
-        if (e.key === VIEWED_KEY && lastItems.length) {
-            const seen = getSeen();
-            lastItems.forEach(function (i) { i.unread = !seen[i.key]; });
-            updateBadge();
-        }
+    // pause rotation while reader hovers
+    banner.addEventListener("mouseenter", stopRotation);
+    banner.addEventListener("mouseleave", function () {
+        if (isBannerOpen) startRotation();
     });
 
     waitForDb();
