@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="page-fxf-updates">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="assets/css/styles.css" />
   <link rel="stylesheet" href="assets/css/page-loader.css" />
+  <link rel="stylesheet" href="assets/css/fxf-updates.css" />
 
   <script>
     document.documentElement.classList.add("page-loading");
@@ -15,7 +16,7 @@
   </script>
 </head>
 
-<body data-waits-for-user="true">
+<body data-waits-for-user="true" data-page="fxf-updates">
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading page">
     <div class="page-loader-inner">
       <div class="page-loader-mark" aria-hidden="true">
@@ -79,11 +80,25 @@
       </section>
 
       <!-- ANNOUNCEMENTS LIST -->
-      <section class="section my-guides-section">
+      <section class="section my-guides-section" id="announcementsSection">
         <div class="section-heading">
           <h2><span class="heading-bar"></span>All Announcements</h2>
           <div class="fxf-header-actions">
             <button class="fxf-mark-all-read" id="markAllRead" type="button" disabled>Mark all as read</button>
+
+            <div class="fxf-expand-buttons">
+              <button id="expandPageBtn" class="icon-action" type="button"
+                      title="Expand to Full Page" aria-label="Expand announcements to full page"
+                      aria-pressed="false">
+                <i class="fa-solid fa-maximize"></i>
+              </button>
+              <button id="fullscreenBtn" class="icon-action" type="button"
+                      title="Enter Full Screen" aria-label="Enter full screen"
+                      aria-pressed="false">
+                <i class="fa-solid fa-expand"></i>
+              </button>
+            </div>
+
             <a href="index.html" class="view-all my-guides-back">← Back to Dashboard</a>
           </div>
         </div>
@@ -129,293 +144,6 @@
 
   <script src="shared/include.js"></script>
   <script src="assets/js/page-loader.js"></script>
-
-  <script>
-    /* ============================================================
-       FxF UPDATES PAGE — announcements list
-       Reads the same Firestore collection as the banner + header
-       bell, and uses the same unread key (bd_viewed_announcements_v1)
-       so the NEW badges stay in sync everywhere.
-       ============================================================ */
-    (function () {
-      'use strict';
-
-      const VIEWED_KEY = 'bd_viewed_announcements_v1';
-      const COLLECTION = 'announcements';
-
-      const CATEGORY_META = {
-        general:   { icon: 'fa-bullhorn',             label: 'General',    cls: 'category-general'   },
-        whats_new: { icon: 'fa-wand-magic-sparkles',  label: "What's New", cls: 'category-whats_new' },
-        reminders: { icon: 'fa-triangle-exclamation', label: 'Reminders',  cls: 'category-reminders' },
-        issues:    { icon: 'fa-bug',                  label: 'Issues',     cls: 'category-issues'    },
-        guides:    { icon: 'fa-book-open',            label: 'Guides',     cls: 'category-guides'    }
-      };
-
-      let allItems      = [];
-      let currentFilter = 'all';
-      let searchQuery   = '';
-
-      /* ---------- helpers ---------- */
-      function esc(v) {
-        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-      }
-      function getSeen() {
-        try {
-          const raw = localStorage.getItem(VIEWED_KEY);
-          const obj = raw ? JSON.parse(raw) : null;
-          return obj && typeof obj === 'object' ? obj : {};
-        } catch (_) { return {}; }
-      }
-      function setSeen(m) {
-        try { localStorage.setItem(VIEWED_KEY, JSON.stringify(m)); } catch (_) {}
-      }
-      function isPublished(d) {
-        if (!d) return false;
-        const p = d.published;
-        return p === true || p === 'true' || p === 1;
-      }
-      function stamp(doc) {
-        const d = doc.data() || {};
-        const u = d.updatedAt;
-        let s = '';
-        if (u) {
-          if (typeof u.toMillis === 'function') s = String(u.toMillis());
-          else if (typeof u.seconds === 'number') s = String(u.seconds * 1000 + Math.floor((u.nanoseconds || 0) / 1e6));
-          else s = String(u);
-        }
-        if (!s) s = String(d.date || '');
-        if (!s) s = (d.title || '') + '|' + (d.message || '');
-        return s;
-      }
-      function rawTime(d) {
-        const u = d.updatedAt;
-        if (u && typeof u.toMillis === 'function') return u.toMillis();
-        if (u && typeof u.seconds === 'number')   return u.seconds * 1000;
-        const t = Date.parse(d.date || '');
-        return isFinite(t) ? t : 0;
-      }
-      function formatTime(ms) {
-        if (!ms) return '';
-        const diff = Date.now() - ms;
-        const m = Math.floor(diff / 60000);
-        if (m < 1) return 'Just now';
-        if (m < 60) return m + 'm ago';
-        const h = Math.floor(m / 60);
-        if (h < 24) return h + 'h ago';
-        const d = Math.floor(h / 24);
-        if (d === 1) return 'Yesterday';
-        if (d < 7) return d + 'd ago';
-        const date = new Date(ms);
-        const sameYear = date.getFullYear() === new Date().getFullYear();
-        return date.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: sameYear ? undefined : 'numeric'
-        });
-      }
-      function setText(id, val) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      }
-
-      /* ---------- state from firestore ---------- */
-      function buildFromSnapshot(snap) {
-        const seen = getSeen();
-        const items = [];
-        snap.forEach(function (doc) {
-          const d = doc.data() || {};
-          if (!isPublished(d)) return;
-          const key = doc.id + '::' + stamp(doc);
-          items.push({
-            id:       doc.id,
-            key:      key,
-            unread:   !seen[key],
-            title:    d.title    || 'Untitled Update',
-            message:  d.message  || '',
-            category: d.category || 'general',
-            rawTime:  rawTime(d)
-          });
-        });
-        items.sort(function (a, b) { return b.rawTime - a.rawTime; });
-        return items;
-      }
-
-      /* ---------- stats ---------- */
-      function updateStats() {
-        const total  = allItems.length;
-        const unread = allItems.filter(function (i) { return i.unread; }).length;
-        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-        const week   = allItems.filter(function (i) { return i.rawTime >= weekAgo; }).length;
-
-        setText('count-total', total);
-        setText('count-unread', unread);
-        setText('count-week', week);
-
-        const btn = document.getElementById('markAllRead');
-        if (btn) btn.disabled = unread === 0;
-      }
-
-      /* ---------- rendering ---------- */
-      function renderList() {
-        const container = document.getElementById('announcementsList');
-        if (!container) return;
-
-        let filtered = allItems;
-
-        if (currentFilter !== 'all') {
-          filtered = filtered.filter(function (item) { return item.category === currentFilter; });
-        }
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase();
-          filtered = filtered.filter(function (item) {
-            const catLabel = (CATEGORY_META[item.category] || CATEGORY_META.general).label;
-            return (item.title + ' ' + item.message + ' ' + catLabel)
-              .toLowerCase().indexOf(q) !== -1;
-          });
-        }
-
-        const resultsText = document.getElementById('resultsText');
-        if (resultsText) {
-          const total = filtered.length;
-          resultsText.textContent = 'Showing ' + total + ' update' + (total === 1 ? '' : 's');
-        }
-
-        if (!filtered.length) {
-          container.innerHTML = '';
-          const noResults = document.getElementById('noResults');
-          const noResultsCopy = document.getElementById('noResultsCopy');
-          if (noResults) noResults.hidden = false;
-          if (noResultsCopy) {
-            noResultsCopy.textContent = allItems.length
-              ? 'Try a different search or category filter.'
-              : 'Check back later for new announcements.';
-          }
-          updateStats();
-          return;
-        }
-
-        const noResults = document.getElementById('noResults');
-        if (noResults) noResults.hidden = true;
-
-        container.innerHTML = filtered.map(function (item) {
-          const meta = CATEGORY_META[item.category] || CATEGORY_META.general;
-          return (
-            '<article class="fxf-update-card' + (item.unread ? ' unread' : '') + '">' +
-              '<div class="fxf-update-card-icon ' + meta.cls + '" aria-hidden="true">' +
-                '<i class="fa-solid ' + meta.icon + '"></i>' +
-              '</div>' +
-              '<div class="fxf-update-card-body">' +
-                '<div class="fxf-update-card-header">' +
-                  '<h3 class="fxf-update-card-title">' + esc(item.title) + '</h3>' +
-                  (item.unread ? '<span class="fxf-update-card-badge">New</span>' : '') +
-                '</div>' +
-                (item.message
-                  ? '<p class="fxf-update-card-message">' + esc(item.message) + '</p>'
-                  : '') +
-                '<div class="fxf-update-card-meta">' +
-                  '<span class="fxf-update-card-category ' + meta.cls + '">' + esc(meta.label) + '</span>' +
-                  '<span class="fxf-update-card-time">' + esc(formatTime(item.rawTime)) + '</span>' +
-                '</div>' +
-              '</div>' +
-            '</article>'
-          );
-        }).join('');
-
-        updateStats();
-      }
-
-      /* ---------- mark all as read ---------- */
-      function markAllAsRead() {
-        if (!allItems.length) return;
-        const seen = getSeen();
-        const now = Date.now();
-        allItems.forEach(function (item) {
-          seen[item.key] = now;
-          item.unread = false;
-        });
-        setSeen(seen);
-
-        // notify banner + header bell widgets on the same page
-        try {
-          window.dispatchEvent(new StorageEvent('storage', {
-            key: VIEWED_KEY,
-            newValue: JSON.stringify(seen)
-          }));
-        } catch (_) {}
-
-        renderList();
-      }
-
-      /* ---------- firestore ---------- */
-      function subscribe(db) {
-        db.collection(COLLECTION).onSnapshot(function (snap) {
-          allItems = buildFromSnapshot(snap);
-          renderList();
-        }, function (err) {
-          console.warn('[fxf-updates] snapshot failed:', err && (err.code || err.message));
-          const rt = document.getElementById('resultsText');
-          if (rt) rt.textContent = 'Could not load announcements right now.';
-          const nr = document.getElementById('noResults');
-          if (nr) nr.hidden = false;
-          const nrc = document.getElementById('noResultsCopy');
-          if (nrc) nrc.textContent = 'Please try again later.';
-        });
-      }
-      function waitForDb() {
-        if (window.firebase && firebase.apps && firebase.apps.length) {
-          try { subscribe(window.db || firebase.firestore()); }
-          catch (e) { console.warn('[fxf-updates] firestore init failed:', e); }
-          return;
-        }
-        setTimeout(waitForDb, 250);
-      }
-
-      /* ---------- events ---------- */
-      const searchInput = document.getElementById('guideSearch');
-      const searchBtn   = document.getElementById('searchButton');
-      const markAllBtn  = document.getElementById('markAllRead');
-      const filterRow   = document.getElementById('filterRow');
-
-      if (searchBtn && searchInput) {
-        searchBtn.addEventListener('click', function () {
-          searchQuery = String(searchInput.value || '').trim();
-          renderList();
-        });
-        searchInput.addEventListener('input', function () {
-          searchQuery = String(searchInput.value || '').trim();
-          renderList();
-        });
-      }
-
-      if (markAllBtn) {
-        markAllBtn.addEventListener('click', markAllAsRead);
-      }
-
-      if (filterRow) {
-        filterRow.addEventListener('click', function (e) {
-          const chip = e.target.closest('.fxf-filter-chip');
-          if (!chip) return;
-          currentFilter = chip.dataset.filter || 'all';
-          filterRow.querySelectorAll('.fxf-filter-chip').forEach(function (c) {
-            c.classList.toggle('active', c === chip);
-          });
-          renderList();
-        });
-      }
-
-      // cross-tab sync — if the banner or another tab marks read, refresh here
-      window.addEventListener('storage', function (e) {
-        if (e.key === VIEWED_KEY && allItems.length) {
-          const seen = getSeen();
-          allItems.forEach(function (i) { i.unread = !seen[i.key]; });
-          renderList();
-        }
-      });
-
-      waitForDb();
-    })();
-  </script>
+  <script src="assets/js/fxf-updates.js"></script>
 </body>
 </html>
