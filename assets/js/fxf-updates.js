@@ -6,6 +6,7 @@
      bell + banner stay in sync
    - Search + category filter + Mark all as read
    - Expand to Full Page + Native Fullscreen controls
+   - Renders each announcement's optional Button Link as a CTA
    ============================================================ */
 (function () {
   'use strict';
@@ -103,13 +104,15 @@
         if (!isPublished(d)) return;
         const key = doc.id + '::' + stamp(doc);
         items.push({
-          id:       doc.id,
-          key:      key,
-          unread:   !seen[key],
-          title:    d.title    || 'Untitled Update',
-          message:  d.message  || '',
-          category: d.category || 'general',
-          rawTime:  rawTime(d)
+          id:         doc.id,
+          key:        key,
+          unread:     !seen[key],
+          title:      d.title      || 'Untitled Update',
+          message:    d.message    || '',
+          category:   d.category   || 'general',
+          button:     d.button     || '',
+          buttonLink: d.buttonLink || '',
+          rawTime:    rawTime(d)
         });
       });
       items.sort(function (a, b) { return b.rawTime - a.rawTime; });
@@ -175,6 +178,19 @@
 
       container.innerHTML = filtered.map(function (item) {
         const meta = CATEGORY_META[item.category] || CATEGORY_META.general;
+
+        // Render CTA link only if a buttonLink exists
+        let ctaHtml = '';
+        if (item.buttonLink) {
+          const ctaLabel = item.button || 'Learn more';
+          ctaHtml =
+            '<a class="fxf-update-card-cta" href="' + esc(item.buttonLink) + '" ' +
+                'target="_blank" rel="noopener noreferrer">' +
+              '<span>' + esc(ctaLabel) + '</span>' +
+              '<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>' +
+            '</a>';
+        }
+
         return (
           '<article class="fxf-update-card' + (item.unread ? ' unread' : '') + '">' +
             '<div class="fxf-update-card-icon ' + meta.cls + '" aria-hidden="true">' +
@@ -192,6 +208,7 @@
                 '<span class="fxf-update-card-category ' + meta.cls + '">' + esc(meta.label) + '</span>' +
                 '<span class="fxf-update-card-time">' + esc(formatTime(item.rawTime)) + '</span>' +
               '</div>' +
+              ctaHtml +
             '</div>' +
           '</article>'
         );
