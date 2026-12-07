@@ -583,3 +583,26 @@ body[data-admin-page="announcements"] .admin-main { min-height: 0 !important; pa
   background: #fef2f2;
   color: #991b1b;
 }
+
+/* ============================================================
+   LONGER CONTENT + BUTTON LINK SUPPORT
+   - message preview caps at 140px tall (scrolls internally)
+   - link line shown under the message in the live preview
+   ============================================================ */
+
+.at-preview__message {
+  max-height: 140px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.at-preview__link {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #e5e7eb;
+  font-size: 9px;
+  color: #5e17eb;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-all;
+}
