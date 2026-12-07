@@ -170,15 +170,21 @@
                 <button type="button" title="Image"><i class="fa-regular fa-image"></i></button>
                 <button type="button" title="Code"><i class="fa-solid fa-code"></i></button>
               </div>
-              <textarea id="atMessage" rows="5" maxlength="500" placeholder="Type your announcement message here..."></textarea>
+              <textarea id="atMessage" rows="5" maxlength="2000" placeholder="Type your announcement message here..."></textarea>
             </div>
-            <span class="at-char-count" id="atMessageCount">0 / 500</span>
+            <span class="at-char-count" id="atMessageCount">0 / 2000</span>
           </div>
 
           <div class="at-edit-field">
-            <label>Button Text *</label>
+            <label>Button Text</label>
             <input id="atButton" type="text" maxlength="24" placeholder="e.g. View Details">
             <span class="at-char-count" id="atButtonCount">0 / 24</span>
+          </div>
+
+          <div class="at-edit-field">
+            <label>Button Link <span style="color:#9ca3af; font-weight:500;">(optional)</span></label>
+            <input id="atButtonLink" type="url" maxlength="500" placeholder="https://example.com/guide" autocomplete="off">
+            <span class="at-char-count" id="atButtonLinkCount">0 / 500</span>
           </div>
 
           <div class="at-preview-wrap">
@@ -192,6 +198,7 @@
                 <div class="at-preview__title" id="atPreviewTitle">EBS System Maintenance</div>
                 <div class="at-preview__date" id="atPreviewDate">May 25, 2025</div>
                 <div class="at-preview__message" id="atPreviewMessage">Some EBS features may be unavailable during this time.</div>
+                <div class="at-preview__link" id="atPreviewButtonLink" style="display:none;"></div>
               </div>
             </div>
           </div>
@@ -237,8 +244,8 @@
 
   <script src="../../shared/header/admin-header.js"></script>
 
-  <!-- IMPORTANT: THE ?v=3 FORCES THE BROWSER TO LOAD THE NEW CODE -->
-  <script src="admin-announcements.js?v=3"></script>
+  <!-- IMPORTANT: THE ?v=4 FORCES THE BROWSER TO LOAD THE NEW CODE -->
+  <script src="admin-announcements.js?v=4"></script>
 
   <script>
     document.querySelectorAll('.at-tab').forEach(tab => {
