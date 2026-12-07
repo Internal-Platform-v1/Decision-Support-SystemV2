@@ -16,11 +16,11 @@
   ];
 
   const TEMPLATES = {
-    general:   { category: "general", eyebrow: "Normal", title: "System Maintenance Notice", message: "The system will be temporarily unavailable due to scheduled maintenance. We apologize for the inconvenience and appreciate your understanding.", button: "View All Updates" },
-    whats_new: { category: "whats_new", eyebrow: "Normal", title: "New Feature Release", message: "Explore the latest features added to the Decision Support System.", button: "See What's New" },
-    reminders: { category: "reminders", eyebrow: "Important", title: "Action Required", message: "Make sure you're aware of the latest policies and requirements.", button: "View Reminder" },
-    issues:    { category: "issues", eyebrow: "Urgent", title: "System Issue Being Investigated", message: "We are aware of the issue and are working on a fix.", button: "View Details" },
-    guides:    { category: "guides", eyebrow: "Normal", title: "New Guides Available", message: "Check out the newly published guides and resources.", button: "Browse New Guides" }
+    general:   { category: "general", eyebrow: "Normal", title: "System Maintenance Notice", message: "The system will be temporarily unavailable due to scheduled maintenance. We apologize for the inconvenience and appreciate your understanding.", button: "View All Updates", buttonLink: "" },
+    whats_new: { category: "whats_new", eyebrow: "Normal", title: "New Feature Release", message: "Explore the latest features added to the Decision Support System.", button: "See What's New", buttonLink: "" },
+    reminders: { category: "reminders", eyebrow: "Important", title: "Action Required", message: "Make sure you're aware of the latest policies and requirements.", button: "View Reminder", buttonLink: "" },
+    issues:    { category: "issues", eyebrow: "Urgent", title: "System Issue Being Investigated", message: "We are aware of the issue and are working on a fix.", button: "View Details", buttonLink: "" },
+    guides:    { category: "guides", eyebrow: "Normal", title: "New Guides Available", message: "Check out the newly published guides and resources.", button: "Browse New Guides", buttonLink: "" }
   };
 
   const state = {
@@ -127,6 +127,7 @@
           date: typeof data.date === "string" ? data.date : "",
           message: data.message || "",
           button: data.button || "",
+          buttonLink: data.buttonLink || "",
           published: isPub,
           updatedAt: data.updatedAt || null,
           exists: true
@@ -249,7 +250,8 @@
       title: "",
       date: "",
       message: "",
-      button: ""
+      button: "",
+      buttonLink: ""
     });
 
     if ($("atEditorTitle")) $("atEditorTitle").textContent = "New Announcement";
@@ -276,8 +278,9 @@
       $("atDate").value = safeDate;
     }
 
-    if ($("atMessage"))  $("atMessage").value  = data.message || "";
-    if ($("atButton"))   $("atButton").value   = data.button  || "";
+    if ($("atMessage"))    $("atMessage").value    = data.message || "";
+    if ($("atButton"))     $("atButton").value     = data.button  || "";
+    if ($("atButtonLink")) $("atButtonLink").value = data.buttonLink || "";
 
     let currentPriority = data.eyebrow || "Normal";
     if (!["Normal", "Important", "Urgent"].includes(currentPriority)) {
@@ -296,12 +299,13 @@
 
   function readEditor() {
     return {
-      category: ($("atCategory")?.value || "general"),
-      eyebrow:  ($("atEyebrow")?.value || "").trim(),
-      title:    ($("atTitle")?.value || "").trim(),
-      date:     ($("atDate")?.value || "").trim(),
-      message:  ($("atMessage")?.value || "").trim(),
-      button:   ($("atButton")?.value || "").trim()
+      category:   ($("atCategory")?.value    || "general"),
+      eyebrow:    ($("atEyebrow")?.value     || "").trim(),
+      title:      ($("atTitle")?.value       || "").trim(),
+      date:       ($("atDate")?.value        || "").trim(),
+      message:    ($("atMessage")?.value     || "").trim(),
+      button:     ($("atButton")?.value      || "").trim(),
+      buttonLink: ($("atButtonLink")?.value  || "").trim()
     };
   }
 
@@ -331,13 +335,29 @@
     if ($("atPreviewDate")) $("atPreviewDate").textContent = displayDate;
 
     if ($("atPreviewMessage")) $("atPreviewMessage").textContent = data.message || "Message will appear here.";
+
+    // Reflect the CTA + link in the preview
+    const linkEl = $("atPreviewButtonLink");
+    if (linkEl) {
+      if (data.buttonLink) {
+        const label = data.button || "Button";
+        linkEl.textContent = "🔗 " + label + " → " + data.buttonLink;
+        linkEl.style.display = "";
+      } else if (data.button) {
+        linkEl.textContent = "🔗 " + data.button + " (no link attached)";
+        linkEl.style.display = "";
+      } else {
+        linkEl.style.display = "none";
+      }
+    }
   }
 
   function updateCharCounts() {
-    setCount("atEyebrow", "atEyebrowCount", 24);
-    setCount("atTitle", "atTitleCount", 60);
-    setCount("atMessage", "atMessageCount", 500);
-    setCount("atButton", "atButtonCount", 24);
+    setCount("atEyebrow",    "atEyebrowCount",    24);
+    setCount("atTitle",      "atTitleCount",      60);
+    setCount("atMessage",    "atMessageCount",    2000);
+    setCount("atButton",     "atButtonCount",     24);
+    setCount("atButtonLink", "atButtonLinkCount", 500);
   }
 
   function setCount(inputId, countId, max) {
@@ -359,6 +379,12 @@
     const data = readEditor();
     if (!data.title) { showToast("Title is required.", true); return; }
     if (!data.category) { showToast("Category is required.", true); return; }
+
+    // Normalize the button link — auto-prepend https:// if missing
+    let buttonLink = data.buttonLink;
+    if (buttonLink && !/^https?:\/\//i.test(buttonLink)) {
+      buttonLink = "https://" + buttonLink;
+    }
 
     // SAFEGUARD: If editing an existing post, warn the user they are about to overwrite it
     if (!state.isNew && state.activeId) {
@@ -383,6 +409,7 @@
         date: data.date,
         message: data.message,
         button: data.button,
+        buttonLink: buttonLink,
         published: publish === true,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -458,7 +485,7 @@
   }
 
   function bindLiveUpdates() {
-    ["atEyebrow", "atTitle", "atDate", "atMessage", "atButton", "atCategory"].forEach(id => {
+    ["atEyebrow", "atTitle", "atDate", "atMessage", "atButton", "atButtonLink", "atCategory"].forEach(id => {
       const el = $(id);
       if (!el) return;
       el.addEventListener("input", () => {
@@ -483,7 +510,8 @@
           title: tpl.title,
           date: "",
           message: tpl.message,
-          button: tpl.button
+          button: tpl.button,
+          buttonLink: tpl.buttonLink || ""
         });
 
         updatePreview();
