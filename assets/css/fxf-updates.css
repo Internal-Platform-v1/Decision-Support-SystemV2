@@ -403,3 +403,40 @@ section.my-guides-section:-webkit-full-screen .fxf-announcements-list {
     gap: 10px;
   }
 }
+
+/* ============================================================
+   ANNOUNCEMENT CTA — Button Link on each card
+   Renders only when the admin attaches a buttonLink.
+   ============================================================ */
+.fxf-update-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: #f1eaff;
+  color: #6b20cf;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-decoration: none;
+  transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+.fxf-update-card-cta:hover {
+  background: #e3d5ff;
+  color: var(--purple);
+  transform: translateY(-1px);
+}
+.fxf-update-card-cta:focus-visible {
+  outline: 2px solid #6b20cf;
+  outline-offset: 2px;
+}
+.fxf-update-card-cta i {
+  font-size: 9px;
+  transition: transform .15s ease;
+}
+.fxf-update-card-cta:hover i {
+  transform: translateX(2px);
+}
