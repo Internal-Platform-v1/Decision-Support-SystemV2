@@ -73,20 +73,17 @@
 }
 
 /* ============================================================
-   NAV ITEM ICONS
+   NAV ITEM ICONS (Lottie containers)
    ============================================================ */
 .nav-icon {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     flex: 0 0 auto;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     opacity: 0.7;
-    transition: opacity .22s ease,
-                transform .28s cubic-bezier(.22, 1, .36, 1);
+    transition: opacity .22s ease;
 }
 
 .nav-item:hover .nav-icon,
@@ -94,13 +91,17 @@
     opacity: 1;
 }
 
-.nav-item:hover .nav-icon {
-    transform: scale(1.1);
+/* Recolor Lottie strokes to match the nav text */
+.nav-icon svg path {
+    stroke: currentColor !important;
 }
 
-/* Slightly smaller at tablet size to stay proportional */
 @media (max-width: 800px) {
-    .nav-icon { width: 11px; height: 11px; }
+    .nav-icon { width: 12px; height: 12px; }
+}
+
+@media (min-width: 1200px) {
+    .nav-icon { width: 15px; height: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -158,7 +159,6 @@
 
 .dropdown-panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 
-/* Panel header */
 .dropdown-header {
     display: flex;
     align-items: center;
@@ -188,7 +188,6 @@
     white-space: nowrap;
 }
 
-/* Panel items */
 .dropdown-item {
     display: flex;
     align-items: center;
@@ -212,7 +211,6 @@
 
 .dropdown-item:hover { background: #f5f1ff; }
 
-/* Icon tile */
 .dropdown-icon-wrap {
     width: 30px;
     height: 30px;
@@ -235,7 +233,6 @@
     display: block;
 }
 
-/* Two-line copy */
 .dropdown-copy {
     display: flex;
     flex-direction: column;
@@ -271,7 +268,6 @@
 
 .dropdown-item:hover .dropdown-copy small { color: #7a5db5; }
 
-/* Hover arrow */
 .dropdown-arrow {
     font-size: 10px;
     color: #c4bfd9;
