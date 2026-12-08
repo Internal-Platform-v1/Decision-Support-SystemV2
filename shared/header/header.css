@@ -62,14 +62,49 @@
     font-size: 10px;
     font-weight: 700;
     position: relative;
-    padding: 0 7px;
+    padding: 0 9px;                /* ← was 0 7px */
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;                      /* ← was 4px */
     letter-spacing: 0.01em;
     border-radius: 7px;
     transition: color .22s ease, background .22s ease, transform .28s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ============================================================
+   NAV ITEM ICONS
+   ============================================================ */
+.nav-icon {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.7;
+    transition: opacity .22s ease,
+                transform .28s cubic-bezier(.22, 1, .36, 1);
+}
+
+.nav-item:hover .nav-icon,
+.nav-item.active .nav-icon {
+    opacity: 1;
+}
+
+.nav-item:hover .nav-icon {
+    transform: scale(1.1);
+}
+
+/* Slightly smaller at tablet size to stay proportional */
+@media (max-width: 800px) {
+    .nav-icon { width: 11px; height: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-icon { transition: none !important; }
 }
 
 .nav-item:hover { color: #5620bd; transform: translateY(-2px); }
