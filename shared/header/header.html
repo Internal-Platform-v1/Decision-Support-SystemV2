@@ -57,9 +57,24 @@
                 <span class="nav-label">Links</span>
             </button>
 
-            <button class="nav-item" data-nav="about">
-                <span class="nav-label">About DSS</span>
-            </button>
+            <div class="nav-dropdown-wrapper">
+                <button class="nav-item has-dropdown" id="aboutBtn" aria-expanded="false">
+                    <span class="nav-label">About Us</span>
+                    <span class="dropdown-chevron">⌄</span>
+                </button>
+
+                <div class="dropdown-panel" id="aboutDropdown">
+                    <a href="about-dss.html">
+                        <span class="dropdown-icon">ℹ️</span>
+                        About DSS
+                    </a>
+
+                    <a href="fxf-updates.html">
+                        <span class="dropdown-icon">📢</span>
+                        Announcement &amp; Updates
+                    </a>
+                </div>
+            </div>
         </nav>
     </div>
 
@@ -68,21 +83,6 @@
             <span class="search-icon"></span>
             <input id="globalSearch" type="text" placeholder="Search guides, tools, topics..." autocomplete="off">
         </div>
-
-            <!-- ANNOUNCEMENTS / UPDATES -->
-    <a href="fxf-updates.html"
-       class="announcement-btn"
-       id="announcementBtn"
-       aria-label="View updates &amp; announcements"
-       title="Updates &amp; Announcements">
-        <span class="announcement-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-                <path d="M4 10.5v3a1 1 0 0 0 1 1h1.5l6 3.5V6L6.5 9.5H5a1 1 0 0 0-1 1Z"/>
-                <path d="M15.5 9a4.5 4.5 0 0 1 0 6"/>
-                <path d="M18 6.5a8.5 8.5 0 0 1 0 11"/>
-            </svg>
-        </span>
-    </a>
 
         <!-- NOTIFICATION SYSTEM -->
         <div class="notification-wrapper">
