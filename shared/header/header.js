@@ -755,25 +755,31 @@
     /* ------------------------------------------------------------
        9. Navigation (direct buttons + active state)
        ------------------------------------------------------------ */
-    function setupNavigation() {
-        const currentPage = window.location.pathname.split("/").pop().toLowerCase();
+function syncActiveState() {
+    document.querySelectorAll(".brand-nav .nav-item").forEach(n => n.classList.remove("active"));
 
-        function syncActiveState() {
-            document.querySelectorAll(".brand-nav .nav-item").forEach(n => n.classList.remove("active"));
+    const dropdownOwnerId = DROPDOWN_PAGES[currentPage];
+    if (dropdownOwnerId) {
+        const owner = document.getElementById(dropdownOwnerId);
+        if (owner) owner.classList.add("active");
+        // fall through so the announcement state also updates
+    } else {
+        document.querySelectorAll(".brand-nav .nav-item").forEach(item => {
+            const dest = NAV_DEST[item.dataset.nav];
+            if (dest && currentPage === dest.toLowerCase()) item.classList.add("active");
+        });
+    }
 
-            const dropdownOwnerId = DROPDOWN_PAGES[currentPage];
-            if (dropdownOwnerId) {
-                const owner = document.getElementById(dropdownOwnerId);
-                if (owner) owner.classList.add("active");
-                return;
-            }
-
-            document.querySelectorAll(".brand-nav .nav-item").forEach(item => {
-                const dest = NAV_DEST[item.dataset.nav];
-                if (dest && currentPage === dest.toLowerCase()) item.classList.add("active");
-            });
-        }
-        syncActiveState();
+    // ---- Announcements / Updates icon active state ----
+    const annBtn = document.getElementById("announcementBtn");
+    if (annBtn) {
+        const isActive = currentPage === "fxf-updates.html";
+        annBtn.classList.toggle("active", isActive);
+        if (isActive) annBtn.setAttribute("aria-current", "page");
+        else annBtn.removeAttribute("aria-current");
+    }
+}
+syncActiveState();
 
         if (setupNavigation._delegated) return;
         setupNavigation._delegated = true;
