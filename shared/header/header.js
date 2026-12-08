@@ -1,4 +1,4 @@
-/* ============================================================
+   /* ============================================================
    shared/header/header.js
    ============================================================ */
 (function () {
@@ -31,7 +31,7 @@
     /* Direct nav destinations (non-dropdown buttons) */
     const NAV_DEST = {
         home:  "index.html",
-        links: "links.html",
+        links: "links.html"
     };
 
     /* Pages that should light up a dropdown toggle button */
@@ -44,6 +44,7 @@ const DROPDOWN_PAGES = {
     "about-dss.html":             "aboutBtn",
     "fxf-updates.html":           "aboutBtn"
 };
+   
     const SLIDES = [
         { key: "general",   icon: "fa-solid fa-bullhorn",              label: "📢 Announcements" },
         { key: "whats_new", icon: "fa-solid fa-wand-magic-sparkles",   label: "✨ What's New?" },
