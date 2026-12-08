@@ -1424,3 +1424,61 @@
 @keyframes globalSearchSpin {
     to { transform: rotate(360deg); }
 }
+
+
+/* ============================================================
+   ANNOUNCEMENTS / UPDATES BUTTON
+   Sits between the search box and the notification bell.
+   ============================================================ */
+.announcement-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #55577c;
+    text-decoration: none;
+    flex: 0 0 auto;
+    transition: color .22s ease,
+                background .22s ease,
+                transform .25s ease,
+                filter .25s ease;
+}
+
+.announcement-btn:hover,
+.announcement-btn.active {
+    color: #5620bd;
+    background: rgba(107, 37, 223, .06);
+}
+
+.announcement-btn:hover {
+    transform: scale(1.08);
+    filter: drop-shadow(0 3px 7px rgba(86, 32, 189, .16));
+}
+
+.announcement-btn:focus-visible {
+    outline: 2px solid rgba(107, 37, 223, .35);
+    outline-offset: 1px;
+}
+
+.announcement-icon {
+    display: block;
+    width: 17px;
+    height: 17px;
+}
+
+.announcement-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .announcement-btn { transition: none !important; }
+}
