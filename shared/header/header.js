@@ -1,4 +1,4 @@
-   /* ============================================================
+/* ============================================================
    shared/header/header.js
    ============================================================ */
 (function () {
@@ -31,20 +31,19 @@
     /* Direct nav destinations (non-dropdown buttons) */
     const NAV_DEST = {
         home:  "index.html",
-        links: "links.html"
+        links: "links.html",
+        about: "about-dss.html"
     };
 
     /* Pages that should light up a dropdown toggle button */
-const DROPDOWN_PAGES = {
-    "legacy-case-directory.html": "directoryBtn",
-    "shine-case-directory.html":  "directoryBtn",
-    "employee-directory.html":    "directoryBtn",
-    "ebs-response-template.html": "toolsBtn",
-    "fbc-comments-guide.html":    "toolsBtn",
-    "about-dss.html":             "aboutBtn",
-    "fxf-updates.html":           "aboutBtn"
-};
-   
+    const DROPDOWN_PAGES = {
+        "legacy-case-directory.html": "directoryBtn",
+        "shine-case-directory.html":  "directoryBtn",
+        "employee-directory.html":    "directoryBtn",
+        "ebs-response-template.html": "toolsBtn",
+        "fbc-comments-guide.html":    "toolsBtn"
+    };
+
     const SLIDES = [
         { key: "general",   icon: "fa-solid fa-bullhorn",              label: "📢 Announcements" },
         { key: "whats_new", icon: "fa-solid fa-wand-magic-sparkles",   label: "✨ What's New?" },
@@ -766,12 +765,13 @@ const DROPDOWN_PAGES = {
             if (dropdownOwnerId) {
                 const owner = document.getElementById(dropdownOwnerId);
                 if (owner) owner.classList.add("active");
-            } else {
-                document.querySelectorAll(".brand-nav .nav-item").forEach(item => {
-                    const dest = NAV_DEST[item.dataset.nav];
-                    if (dest && currentPage === dest.toLowerCase()) item.classList.add("active");
-                });
+                return;
             }
+
+            document.querySelectorAll(".brand-nav .nav-item").forEach(item => {
+                const dest = NAV_DEST[item.dataset.nav];
+                if (dest && currentPage === dest.toLowerCase()) item.classList.add("active");
+            });
         }
         syncActiveState();
 
