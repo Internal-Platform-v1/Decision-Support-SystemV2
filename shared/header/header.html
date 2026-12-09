@@ -5,136 +5,101 @@
         </a>
         <div class="brand-divider"></div>
 
-        <nav class="brand-nav" aria-label="Main navigation">
-            <button class="nav-item active" data-nav="home">
-                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                    <path d="M9 22V12h6v10"/>
-                </svg>
-                <span class="nav-label">Home</span>
-            </button>
+<nav class="brand-nav" aria-label="Main navigation">
+    <button class="nav-item active" data-nav="home">
+        <img class="nav-icon" src="assets/images/header-icons/home-icon.png" alt="" aria-hidden="true">
+        <span class="nav-label">Home</span>
+    </button>
 
-            <div class="nav-dropdown-wrapper">
-                <button class="nav-item has-dropdown" id="toolsBtn" aria-expanded="false">
-                    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-                    </svg>
-                    <span class="nav-label">Tools</span>
-                    <span class="dropdown-chevron">⌄</span>
-                </button>
+    <div class="nav-dropdown-wrapper">
+        <button class="nav-item has-dropdown" id="toolsBtn" aria-expanded="false">
+            <img class="nav-icon" src="assets/images/header-icons/tools-icon.png" alt="" aria-hidden="true">
+            <span class="nav-label">Tools</span>
+            <span class="dropdown-chevron">⌄</span>
+        </button>
 
-                <div class="dropdown-panel" id="toolsDropdown">
-                    <div class="dropdown-header">
-                        <span class="dropdown-header-eyebrow">Tools</span>
-                    </div>
-
-                    <a href="ebs-response-template.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 20h9"/>
-                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                        </svg>
-                        <span class="dropdown-label">EBS Response Builder</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
-
-                    <a href="fbc-comments-guide.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                        </svg>
-                        <span class="dropdown-label">FBC Comment Generator</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
-                </div>
+        <div class="dropdown-panel" id="toolsDropdown">
+            <div class="dropdown-header">
+                <span class="dropdown-header-eyebrow">Tools</span>
             </div>
 
-            <div class="nav-dropdown-wrapper">
-                <button class="nav-item has-dropdown" id="directoryBtn" aria-expanded="false">
-                    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
-                    </svg>
-                    <span class="nav-label">Directories</span>
-                    <span class="dropdown-chevron">⌄</span>
-                </button>
+            <a href="ebs-response-template.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/ebs-response-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">EBS Response Builder</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
 
-                <div class="dropdown-panel" id="directoryDropdown">
-                    <div class="dropdown-header">
-                        <span class="dropdown-header-eyebrow">Directories</span>
-                    </div>
+            <a href="fbc-comments-guide.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/fbc-comment-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">FBC Comment Generator</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
+        </div>
+    </div>
 
-                    <a href="legacy-case-directory.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
-                        </svg>
-                        <span class="dropdown-label">Legacy Case Directory</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
+    <div class="nav-dropdown-wrapper">
+        <button class="nav-item has-dropdown" id="directoryBtn" aria-expanded="false">
+            <img class="nav-icon" src="assets/images/header-icons/directories-icon.png" alt="" aria-hidden="true">
+            <span class="nav-label">Directories</span>
+            <span class="dropdown-chevron">⌄</span>
+        </button>
 
-                    <a href="shine-case-directory.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/>
-                        </svg>
-                        <span class="dropdown-label">Shine Case Directory</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
-
-                    <a href="employee-directory.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        <span class="dropdown-label">Employee Directory</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
-                </div>
+        <div class="dropdown-panel" id="directoryDropdown">
+            <div class="dropdown-header">
+                <span class="dropdown-header-eyebrow">Directories</span>
             </div>
 
-            <button class="nav-item" data-nav="links">
-                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                </svg>
-                <span class="nav-label">Links</span>
-            </button>
+            <a href="legacy-case-directory.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/legacy-case-directory-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">Legacy Case Directory</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
 
-            <div class="nav-dropdown-wrapper">
-                <button class="nav-item has-dropdown" id="aboutBtn" aria-expanded="false">
-                    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"/>
-                        <path d="M12 16v-4"/>
-                        <path d="M12 8h.01"/>
-                    </svg>
-                    <span class="nav-label">About Us</span>
-                    <span class="dropdown-chevron">⌄</span>
-                </button>
+            <a href="shine-case-directory.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/shine-case-directory-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">Shine Case Directory</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
 
-                <div class="dropdown-panel" id="aboutDropdown">
-                    <div class="dropdown-header">
-                        <span class="dropdown-header-eyebrow">About Us</span>
-                    </div>
+            <a href="employee-directory.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/employee-directory-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">Employee Directory</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
+        </div>
+    </div>
 
-                    <a href="about-dss.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9"/>
-                            <path d="M12 16v-4"/>
-                            <path d="M12 8h.01"/>
-                        </svg>
-                        <span class="dropdown-label">About DSS</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
+    <button class="nav-item" data-nav="links">
+        <img class="nav-icon" src="assets/images/header-icons/links-icon.png" alt="" aria-hidden="true">
+        <span class="nav-label">Links</span>
+    </button>
 
-                    <a href="fxf-updates.html" class="dropdown-item">
-                        <svg class="dropdown-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="m3 11 18-5v12L3 14v-3z"/>
-                            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
-                        </svg>
-                        <span class="dropdown-label">Announcement &amp; Updates</span>
-                        <span class="dropdown-arrow" aria-hidden="true">→</span>
-                    </a>
-                </div>
+    <div class="nav-dropdown-wrapper">
+        <button class="nav-item has-dropdown" id="aboutBtn" aria-expanded="false">
+            <img class="nav-icon" src="assets/images/header-icons/aboutus-icon.png" alt="" aria-hidden="true">
+            <span class="nav-label">About Us</span>
+            <span class="dropdown-chevron">⌄</span>
+        </button>
+
+        <div class="dropdown-panel" id="aboutDropdown">
+            <div class="dropdown-header">
+                <span class="dropdown-header-eyebrow">About Us</span>
             </div>
-        </nav>
+
+            <a href="about-dss.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/aboutdss-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">About DSS</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
+
+            <a href="fxf-updates.html" class="dropdown-item">
+                <img class="dropdown-icon" src="assets/images/header-icons/announcement-updates-icon.png" alt="" aria-hidden="true">
+                <span class="dropdown-label">Announcement &amp; Updates</span>
+                <span class="dropdown-arrow" aria-hidden="true">→</span>
+            </a>
+        </div>
+    </div>
+</nav>
     </div>
 
     <div class="header-actions">
