@@ -701,58 +701,127 @@ const DROPDOWN_PAGES = {
         });
     }
 
-    /* ------------------------------------------------------------
-       8b. Nav dropdowns (Directory + Tools)
+        /* ------------------------------------------------------------
+       8b. Nav dropdowns (Directory + Tools + About)
+           Hover to open on desktop; click to toggle on touch/keyboard.
        ------------------------------------------------------------ */
     function setupNavDropdowns() {
         const wrappers = Array.from(document.querySelectorAll(".nav-dropdown-wrapper"));
         if (!wrappers.length) return;
 
-        function closeAll(exceptWrapper) {
+        const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+        const closeTimers = new WeakMap();
+        const HOVER_CLOSE_DELAY = 180;
+
+        function parts(wrapper) {
+            return {
+                btn:  wrapper.querySelector(".nav-item.has-dropdown"),
+                menu: wrapper.querySelector(".dropdown-panel")
+            };
+        }
+
+        function clearCloseTimer(wrapper) {
+            const t = closeTimers.get(wrapper);
+            if (t) { clearTimeout(t); closeTimers.delete(wrapper); }
+        }
+
+        function openWrapper(wrapper) {
+            const { btn, menu } = parts(wrapper);
+            if (!btn || !menu) return;
+            clearCloseTimer(wrapper);
+
+            // Close every other wrapper immediately
             wrappers.forEach(w => {
-                if (w === exceptWrapper) return;
-                const btn  = w.querySelector(".nav-item.has-dropdown");
-                const menu = w.querySelector(".dropdown-panel");
-                if (btn)  { btn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
-                if (menu) menu.classList.remove("open");
+                if (w === wrapper) return;
+                const p = parts(w);
+                if (!p.btn || !p.menu) return;
+                clearCloseTimer(w);
+                p.menu.classList.remove("open");
+                p.btn.classList.remove("open");
+                p.btn.setAttribute("aria-expanded", "false");
             });
+
+            menu.classList.add("open");
+            btn.classList.add("open");
+            btn.setAttribute("aria-expanded", "true");
+        }
+
+        function closeWrapper(wrapper, immediate) {
+            const { btn, menu } = parts(wrapper);
+            if (!btn || !menu) return;
+            clearCloseTimer(wrapper);
+
+            const doClose = () => {
+                menu.classList.remove("open");
+                btn.classList.remove("open");
+                btn.setAttribute("aria-expanded", "false");
+                closeTimers.delete(wrapper);
+            };
+
+            if (immediate) doClose();
+            else closeTimers.set(wrapper, setTimeout(doClose, HOVER_CLOSE_DELAY));
         }
 
         wrappers.forEach(wrapper => {
-            const button = wrapper.querySelector(".nav-item.has-dropdown");
-            const menu   = wrapper.querySelector(".dropdown-panel");
-            if (!button || !menu) return;
+            const { btn, menu } = parts(wrapper);
+            if (!btn || !menu) return;
 
-            button.addEventListener("click", e => {
+            // ---- Hover (desktop only) ----
+            if (hoverCapable) {
+                wrapper.addEventListener("mouseenter", () => openWrapper(wrapper));
+                wrapper.addEventListener("mouseleave", () => closeWrapper(wrapper, false));
+            }
+
+            // ---- Click (touch + explicit activation) ----
+            btn.addEventListener("click", e => {
                 e.preventDefault();
                 e.stopPropagation();
 
-                const settingsMenu = document.getElementById("settingsMenu");
-                if (settingsMenu) settingsMenu.classList.remove("open");
-
-                closeAll(wrapper);
-
-                const open = menu.classList.toggle("open");
-                button.classList.toggle("open", open);
-                button.setAttribute("aria-expanded", String(open));
+                if (hoverCapable) {
+                    // Panel is normally opened by hover. A click just ensures it's open.
+                    openWrapper(wrapper);
+                } else {
+                    // Touch / no-hover: toggle
+                    if (menu.classList.contains("open")) closeWrapper(wrapper, true);
+                    else openWrapper(wrapper);
+                }
             });
 
+            // ---- Keyboard: open on focus ----
+            btn.addEventListener("focus", () => {
+                if (hoverCapable) openWrapper(wrapper);
+            });
+
+            // ---- Keyboard: close when focus leaves the whole wrapper ----
+            wrapper.addEventListener("focusout", () => {
+                // Defer so we can see where focus actually lands
+                setTimeout(() => {
+                    if (!wrapper.contains(document.activeElement)) {
+                        closeWrapper(wrapper, false);
+                    }
+                }, 0);
+            });
+
+            // ---- Close after link click ----
             menu.querySelectorAll("a").forEach(link => {
-                link.addEventListener("click", () => {
-                    menu.classList.remove("open");
-                    button.classList.remove("open");
-                    button.setAttribute("aria-expanded", "false");
-                });
+                link.addEventListener("click", () => closeWrapper(wrapper, true));
             });
         });
 
+        // ---- Escape closes everything ----
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape") {
+                wrappers.forEach(w => closeWrapper(w, true));
+            }
+        });
+
+        // ---- Outside click closes everything (touch + keyboard) ----
         document.addEventListener("click", e => {
             if (!e.target.closest(".nav-dropdown-wrapper")) {
-                closeAll(null);
+                wrappers.forEach(w => closeWrapper(w, true));
             }
         });
     }
-
     /* ------------------------------------------------------------
        9. Navigation (direct buttons + active state)
        ------------------------------------------------------------ */
