@@ -191,8 +191,12 @@
 .dropdown-icon {
     width: 14px;
     height: 14px;
+    max-width: 14px;
+    max-height: 14px;
     flex: 0 0 14px;
     object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
     opacity: 0.8;
     transition: opacity 0.18s ease, transform 0.22s ease;
 }
