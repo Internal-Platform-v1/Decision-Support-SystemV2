@@ -73,18 +73,14 @@
 }
 
 /* ============================================================
-   NAV ITEM ICONS — inline SVG
+   NAV ITEM ICONS — PNG assets
    ============================================================ */
 .nav-icon {
-    width: 13px;
-    height: 13px;
-    flex: 0 0 auto;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0.7;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    object-fit: contain;
+    opacity: 0.75;
     transition: opacity .22s ease, transform .28s cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -98,7 +94,7 @@
 }
 
 @media (max-width: 800px) {
-    .nav-icon { width: 11px; height: 11px; }
+    .nav-icon { width: 12px; height: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -192,22 +188,16 @@
 
 .dropdown-item:hover { background: #f5f1ff; }
 
-.dropdown-icon-svg {
+.dropdown-icon {
     width: 14px;
     height: 14px;
     flex: 0 0 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    color: #8a86a8;
-    opacity: 0.85;
-    transition: color 0.18s ease, opacity 0.18s ease, transform 0.22s ease;
+    object-fit: contain;
+    opacity: 0.8;
+    transition: opacity 0.18s ease, transform 0.22s ease;
 }
 
-.dropdown-item:hover .dropdown-icon-svg {
-    color: #6b25df;
+.dropdown-item:hover .dropdown-icon {
     opacity: 1;
     transform: scale(1.08);
 }
@@ -248,7 +238,7 @@
 @media (prefers-reduced-motion: reduce) {
     .dropdown-panel,
     .dropdown-item,
-    .dropdown-icon-svg,
+    .dropdown-icon,
     .dropdown-label,
     .dropdown-arrow {
         transition: none !important;
