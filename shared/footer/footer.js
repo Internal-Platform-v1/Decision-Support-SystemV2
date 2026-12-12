@@ -11,6 +11,10 @@
    overrides name/empId with "Anonymous" / "" and adds an
    `anonymous: true` flag for admin filtering. Help requests
    stay identified — the DSS team must be able to reply.
+
+   Per-user help tracking: help-request IDs are stored with an
+   `owner` stamp (uid / empId / email). Only the owner sees the
+   reply badge and notifications for a given help request.
    ============================================================ */
 
 (function () {
@@ -30,8 +34,8 @@
     "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"
   ];
 
-  const STORAGE_IDS = "dss_help_ids";
-  const STORAGE_SEEN = "dss_help_seen";
+  const STORAGE_IDS = "dss_help_ids_v2";
+  const STORAGE_SEEN = "dss_help_seen_v2";
   const LOGGED_USER_KEY = "bd_logged_in_user";   // shared with header.js
 
   const ratingLabels = {
@@ -254,12 +258,23 @@
     applyAnonymousToFeedbackName();   // must run AFTER the base fill
   }
 
-  /* ---------- localStorage helpers ---------- */
+  /* ---------- localStorage helpers (per-user scoped) ---------- */
+  function getOwnerKey() {
+    const user = getLoggedInUser();
+    if (!user) return null;
+    const key = String(user.uid || user.empId || user.email || "").trim().toLowerCase();
+    return key || null;
+  }
+
   function getStoredHelpIds() {
     try {
-      const raw = localStorage.getItem(STORAGE_IDS);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr.filter(Boolean) : [];
+      const owner = getOwnerKey();
+      if (!owner) return [];
+      const arr = JSON.parse(localStorage.getItem(STORAGE_IDS)) || [];
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter(function (entry) { return entry && entry.id && entry.owner === owner; })
+        .map(function (entry) { return entry.id; });
     } catch (_) {
       return [];
     }
@@ -267,19 +282,24 @@
 
   function saveHelpId(id) {
     if (!id) return;
-    const ids = getStoredHelpIds();
-    if (ids.includes(id)) return;
-    ids.unshift(id);
+    const owner = getOwnerKey();
+    if (!owner) return;
     try {
-      localStorage.setItem(STORAGE_IDS, JSON.stringify(ids.slice(0, 50)));
+      const arr = JSON.parse(localStorage.getItem(STORAGE_IDS)) || [];
+      const list = Array.isArray(arr) ? arr : [];
+      if (list.some(function (entry) { return entry && entry.id === id; })) return;
+      list.unshift({ id: id, owner: owner, savedAt: Date.now() });
+      localStorage.setItem(STORAGE_IDS, JSON.stringify(list.slice(0, 100)));
     } catch (_) { /* storage full or blocked — ignore */ }
   }
 
   function getSeenMap() {
     try {
-      const raw = localStorage.getItem(STORAGE_SEEN);
-      const obj = raw ? JSON.parse(raw) : {};
-      return obj && typeof obj === "object" ? obj : {};
+      const owner = getOwnerKey();
+      if (!owner) return {};
+      const all = JSON.parse(localStorage.getItem(STORAGE_SEEN)) || {};
+      const scoped = all && typeof all === "object" ? all[owner] : null;
+      return scoped && typeof scoped === "object" ? scoped : {};
     } catch (_) {
       return {};
     }
@@ -287,11 +307,16 @@
 
   function markAsSeen(ids) {
     if (!ids || !ids.length) return;
-    const seen = getSeenMap();
-    const now = Date.now();
-    ids.forEach(function (id) { seen[id] = now; });
+    const owner = getOwnerKey();
+    if (!owner) return;
     try {
-      localStorage.setItem(STORAGE_SEEN, JSON.stringify(seen));
+      const all = JSON.parse(localStorage.getItem(STORAGE_SEEN)) || {};
+      const store = all && typeof all === "object" ? all : {};
+      const scoped = store[owner] && typeof store[owner] === "object" ? store[owner] : {};
+      const now = Date.now();
+      ids.forEach(function (id) { scoped[id] = now; });
+      store[owner] = scoped;
+      localStorage.setItem(STORAGE_SEEN, JSON.stringify(store));
     } catch (_) { /* ignore */ }
   }
 
@@ -515,6 +540,7 @@
         rating: selectedRating,
         comment: comment,
         page: page.page,
+        pageUrl: page.page,             // ← admin drawer reads pageUrl
         pageTitle: page.pageTitle,
         createdAt: fb.firestore.FieldValue.serverTimestamp()
       });
@@ -585,6 +611,7 @@
         subject: subject,
         message: message,
         page: page.page,
+        pageUrl: page.page,             // ← admin drawer reads pageUrl
         pageTitle: page.pageTitle,
         status: "open",
         createdAt: fb.firestore.FieldValue.serverTimestamp()
@@ -753,10 +780,11 @@
         .get();
 
       let count = 0;
+      const seen = getSeenMap();
       snap.docs.forEach(function (doc) {
         const data = doc.data();
         if (!data.adminReply) return;
-        const seenAt = getSeenMap()[doc.id] || 0;
+        const seenAt = seen[doc.id] || 0;
         const repliedAt = data.adminReplyAt?.toDate
           ? data.adminReplyAt.toDate().getTime()
           : 0;
@@ -863,6 +891,9 @@
     applyUserToForms();
     document.addEventListener("bdtools:user-changed", function () {
       applyUserToForms();
+      updateHelpBadge();
+      const mine = document.querySelector('[data-help-panel="mine"]');
+      if (mine && !mine.hidden) loadMyRequests();
     });
 
     updateHelpBadge();
