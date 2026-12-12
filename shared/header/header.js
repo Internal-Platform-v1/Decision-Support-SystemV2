@@ -11,8 +11,8 @@
     const HELP_COLLECTION = "help_requests";
 
     const VIEWED_KEY = "bd_viewed_announcements_v1";
-    const HELP_IDS_KEY = "dss_help_ids";
-    const HELP_SEEN_KEY = "dss_help_seen";
+    const HELP_IDS_KEY = "dss_help_ids_v2";
+    const HELP_SEEN_KEY = "dss_help_seen_v2";
 
     const LOGGED_USER_KEY  = "bd_logged_in_user";
     const DISPLAY_NAME_KEY = "bd_display_name";
@@ -872,17 +872,44 @@ const DROPDOWN_PAGES = {
     function setSeenAnnouncements(map) {
         try { localStorage.setItem(VIEWED_KEY, JSON.stringify(map)); } catch (e) {}
     }
+    function getUserScopeKey() {
+        const user = getStoredUser();
+        if (!user) return null;
+        const key = String(user.uid || user.empId || user.email || "").trim().toLowerCase();
+        return key || null;
+    }
+
     function getHelpIds() {
         try {
+            const owner = getUserScopeKey();
+            if (!owner) return [];
             const arr = JSON.parse(localStorage.getItem(HELP_IDS_KEY)) || [];
-            return Array.isArray(arr) ? arr.filter(Boolean) : [];
+            if (!Array.isArray(arr)) return [];
+            return arr
+                .filter(function (entry) { return entry && entry.id && entry.owner === owner; })
+                .map(function (entry) { return entry.id; });
         } catch (_) { return []; }
     }
+
     function getSeenHelp() {
-        try { return JSON.parse(localStorage.getItem(HELP_SEEN_KEY)) || {}; } catch (_) { return {}; }
+        try {
+            const owner = getUserScopeKey();
+            if (!owner) return {};
+            const all = JSON.parse(localStorage.getItem(HELP_SEEN_KEY)) || {};
+            const scoped = all && typeof all === "object" ? all[owner] : null;
+            return scoped && typeof scoped === "object" ? scoped : {};
+        } catch (_) { return {}; }
     }
+
     function setSeenHelp(map) {
-        try { localStorage.setItem(HELP_SEEN_KEY, JSON.stringify(map)); } catch (_) {}
+        try {
+            const owner = getUserScopeKey();
+            if (!owner) return;
+            const all = JSON.parse(localStorage.getItem(HELP_SEEN_KEY)) || {};
+            const store = all && typeof all === "object" ? all : {};
+            store[owner] = map;
+            localStorage.setItem(HELP_SEEN_KEY, JSON.stringify(store));
+        } catch (_) {}
     }
 
     function isPublishedDoc(data) {
@@ -1135,6 +1162,25 @@ const DROPDOWN_PAGES = {
         });
     }
 
+       /* ------------------------------------------------------------
+       10b. Help notifications — scope to the signed-in user
+       ------------------------------------------------------------ */
+    function teardownHelpSubscription() {
+        if (helpUnsubscribe) {
+            try { helpUnsubscribe(); } catch (_) {}
+            helpUnsubscribe = null;
+        }
+        currentNotifications = currentNotifications.filter(function (n) { return n.type !== "help"; });
+        renderNotifications();
+    }
+
+    document.addEventListener("bdtools:user-changed", function () {
+        teardownHelpSubscription();
+        (function retry() {
+            if (firestore()) subscribeToHelp();
+            else setTimeout(retry, 250);
+        })();
+    });
 
     /* ------------------------------------------------------------
        11. Global Search
